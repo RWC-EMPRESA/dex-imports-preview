@@ -1,6 +1,8 @@
 import { CONFIG } from './config.js';
 
-// Catálogo inicial oficial DEX IMPORTS (usado como fallback local quando a API está offline/prévia)
+// ========================================================
+// SEEDS INICIAIS DEX IMPORTS (V2)
+// ========================================================
 export const DEFAULT_PRODUCTS = [
   {
     id: 'manto-001',
@@ -9,6 +11,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'flamengo',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao', 'pronta-entrega'],
     tags: ['pronta-entrega', 'brasileirao'],
     price: 149.90,
     originalPrice: 189.90,
@@ -17,12 +20,15 @@ export const DEFAULT_PRODUCTS = [
     rating: 5.0,
     reviewsCount: 89,
     description: 'Manto Sagrado do Mengão versão Torcedor 2024/2025. Tecido tecnológico respirável com absorção de suor e acabamento tailandês 1:1.',
+    seoTitle: 'Camisa Flamengo I 24/25 Titular | DEX IMPORTS',
+    seoDescription: 'Compre a Camisa Flamengo I 24/25 na DEX IMPORTS com personalização grátis e 5% OFF no PIX.',
     sizes: ['P', 'M', 'G', 'GG', 'XGG'],
-    stockBySize: { P: 12, M: 18, G: 15, GG: 9, XGG: 5 },
+    stockBySize: { P: 12, M: 18, G: 15, GG: 2, XGG: 0 },
     colors: [{ name: 'Rubro-Negro', hex: '#b91c1c' }],
     images: ['assets/jerseys/flamengo-home.jpg'],
-    stock: 59,
+    stock: 47,
     featured: true,
+    featuredOrder: 1,
     active: true,
     allowsCustomization: true
   },
@@ -33,6 +39,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'palmeiras',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao', 'pronta-entrega'],
     tags: ['pronta-entrega', 'brasileirao'],
     price: 149.90,
     originalPrice: 189.90,
@@ -41,12 +48,15 @@ export const DEFAULT_PRODUCTS = [
     rating: 4.9,
     reviewsCount: 64,
     description: 'Manto Alviverde Imponente com textura jacquard refinada e acabamento premium. Tecido leve de alta durabilidade para jogo e dia a dia.',
+    seoTitle: 'Camisa Palmeiras I 24/25 Titular | DEX IMPORTS',
+    seoDescription: 'Manto Alviverde 24/25 importado 1:1 com envio para todo o Brasil.',
     sizes: ['P', 'M', 'G', 'GG', 'XGG'],
-    stockBySize: { P: 10, M: 14, G: 16, GG: 8, XGG: 4 },
+    stockBySize: { P: 10, M: 14, G: 16, GG: 8, XGG: 2 },
     colors: [{ name: 'Verde Esmeralda', hex: '#047857' }],
     images: ['assets/jerseys/palmeiras-home.jpg'],
-    stock: 52,
+    stock: 50,
     featured: true,
+    featuredOrder: 2,
     active: true,
     allowsCustomization: true
   },
@@ -57,6 +67,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'palmeiras',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao'],
     tags: ['brasileirao'],
     price: 149.90,
     originalPrice: 189.90,
@@ -71,6 +82,7 @@ export const DEFAULT_PRODUCTS = [
     images: ['assets/jerseys/palmeiras-away.jpg'],
     stock: 36,
     featured: true,
+    featuredOrder: 3,
     active: true,
     allowsCustomization: true
   },
@@ -81,6 +93,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'corinthians',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao', 'pronta-entrega'],
     tags: ['brasileirao', 'pronta-entrega'],
     price: 149.90,
     originalPrice: 189.90,
@@ -95,6 +108,7 @@ export const DEFAULT_PRODUCTS = [
     images: ['assets/jerseys/corinthians-away.jpg'],
     stock: 49,
     featured: true,
+    featuredOrder: 4,
     active: true,
     allowsCustomization: true
   },
@@ -105,6 +119,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'corinthians',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao', 'pronta-entrega'],
     tags: ['brasileirao', 'pronta-entrega'],
     price: 149.90,
     originalPrice: 189.90,
@@ -119,6 +134,7 @@ export const DEFAULT_PRODUCTS = [
     images: ['assets/jerseys/corinthians-home.jpg'],
     stock: 40,
     featured: true,
+    featuredOrder: 5,
     active: true,
     allowsCustomization: true
   },
@@ -129,6 +145,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'vasco',
     league: 'brasileirao',
     category: 'brasileirao',
+    categories: ['brasileirao'],
     tags: ['brasileirao'],
     price: 149.90,
     originalPrice: 189.90,
@@ -138,11 +155,12 @@ export const DEFAULT_PRODUCTS = [
     reviewsCount: 39,
     description: 'Camisa tradicional do Gigante da Colina com a icônica faixa diagonal branca sobre o manto preto. Tecido leve e confortável.',
     sizes: ['P', 'M', 'G', 'GG', 'XGG'],
-    stockBySize: { P: 7, M: 10, G: 12, GG: 6, XGG: 3 },
+    stockBySize: { P: 7, M: 10, G: 12, GG: 1, XGG: 3 },
     colors: [{ name: 'Preto com Faixa Branca', hex: '#0a0a0a' }],
     images: ['assets/jerseys/vasco-home.jpg'],
-    stock: 38,
+    stock: 33,
     featured: true,
+    featuredOrder: 6,
     active: true,
     allowsCustomization: true
   },
@@ -153,6 +171,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'real madrid',
     league: 'laliga',
     category: 'laliga',
+    categories: ['laliga', 'champions', 'pronta-entrega'],
     tags: ['laliga', 'champions', 'pronta-entrega'],
     price: 159.90,
     originalPrice: 199.90,
@@ -167,6 +186,7 @@ export const DEFAULT_PRODUCTS = [
     images: ['assets/jerseys/real-madrid-home.jpg'],
     stock: 68,
     featured: true,
+    featuredOrder: 7,
     active: true,
     allowsCustomization: true
   },
@@ -177,6 +197,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'brasil',
     league: 'selecoes',
     category: 'selecoes',
+    categories: ['selecoes', 'pronta-entrega'],
     tags: ['selecoes', 'pronta-entrega'],
     price: 149.90,
     originalPrice: 199.90,
@@ -191,6 +212,7 @@ export const DEFAULT_PRODUCTS = [
     images: ['assets/jerseys/brasil-home.jpg'],
     stock: 75,
     featured: true,
+    featuredOrder: 8,
     active: true,
     allowsCustomization: true
   },
@@ -201,6 +223,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'man. city',
     league: 'premier',
     category: 'premier',
+    categories: ['premier', 'champions'],
     tags: ['premier', 'champions'],
     price: 159.90,
     originalPrice: 199.90,
@@ -210,11 +233,12 @@ export const DEFAULT_PRODUCTS = [
     reviewsCount: 67,
     description: 'Manto azul celeste dos campeões ingleses com acabamento premium, gola branca estilizada e tecido dry-fit respirável.',
     sizes: ['P', 'M', 'G', 'GG', 'XGG'],
-    stockBySize: { P: 8, M: 14, G: 12, GG: 7, XGG: 4 },
+    stockBySize: { P: 2, M: 14, G: 12, GG: 7, XGG: 4 },
     colors: [{ name: 'Azul Celeste', hex: '#38bdf8' }],
     images: ['assets/jerseys/mancity-home.jpg'],
-    stock: 45,
+    stock: 39,
     featured: true,
+    featuredOrder: 9,
     active: true,
     allowsCustomization: true
   },
@@ -225,6 +249,7 @@ export const DEFAULT_PRODUCTS = [
     team: 'retro',
     league: 'retro',
     category: 'retro',
+    categories: ['retro', 'champions'],
     tags: ['retro', 'champions'],
     price: 179.90,
     originalPrice: 229.90,
@@ -234,15 +259,125 @@ export const DEFAULT_PRODUCTS = [
     reviewsCount: 54,
     description: 'Manto retrô anos 90 com gola polo branca clássica e listras em azul-marinho e vermelho. Peça exclusiva de colecionador DEX IMPORTS.',
     sizes: ['P', 'M', 'G', 'GG'],
-    stockBySize: { P: 6, M: 9, G: 8, GG: 5 },
+    stockBySize: { P: 6, M: 2, G: 8, GG: 1 },
     colors: [{ name: 'Azul-Marinho e Vermelho', hex: '#1e3a8a' }],
     images: ['assets/jerseys/retro-classic.jpg'],
-    stock: 28,
+    stock: 17,
     featured: true,
+    featuredOrder: 10,
     active: true,
     allowsCustomization: false
   }
 ];
+
+const DEFAULT_COUPONS = [
+  {
+    id: 'cup-001',
+    code: 'BEMVINDO10',
+    type: 'percent',
+    value: 10,
+    minOrder: 100,
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    maxUses: 500,
+    maxPerCustomer: 1,
+    usedCount: 14,
+    usedBy: [],
+    active: true,
+    description: '10% OFF na primeira compra acima de R$ 100'
+  },
+  {
+    id: 'cup-002',
+    code: 'FRETEGRATIS',
+    type: 'free_shipping',
+    value: 0,
+    minOrder: 0,
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    maxUses: 200,
+    maxPerCustomer: 2,
+    usedCount: 9,
+    usedBy: [],
+    active: true,
+    description: 'Frete grátis em qualquer pedido'
+  },
+  {
+    id: 'cup-003',
+    code: 'DEX20',
+    type: 'fixed',
+    value: 20,
+    minOrder: 140,
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    maxUses: 100,
+    maxPerCustomer: 1,
+    usedCount: 4,
+    usedBy: [],
+    active: true,
+    description: 'R$ 20 de desconto em compras acima de R$ 140'
+  }
+];
+
+const DEFAULT_PROMOTIONS = [
+  {
+    id: 'promo-001',
+    title: 'Premier League com 15% OFF',
+    targetType: 'category', // 'category' | 'product'
+    targetId: 'premier',
+    discountPercent: 15,
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    active: false
+  }
+];
+
+const DEFAULT_BANNERS = [
+  {
+    id: 'ban-001',
+    badge: 'DEX IMPORTS • MANTOS IMPORTADOS 1:1',
+    titleLine1: 'VISTA O MANTO',
+    titleLine2: 'DO SEU TIME',
+    subtitle: 'As melhores camisas de time tailandesas 1:1 com qualidade premium, descontos no PIX e personalização com nome e número oficial.',
+    ctaText: 'Garanta Já o Seu!',
+    link: '#lancamentos',
+    filterTarget: 'todos',
+    image: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop&q=80',
+    order: 1,
+    active: true
+  },
+  {
+    id: 'ban-002',
+    badge: 'COLEÇÃO EUROPA 24/25',
+    titleLine1: 'CHAMPIONS',
+    titleLine2: 'LEAGUE 1:1',
+    subtitle: 'Real Madrid, Manchester City e clássicos retrô europeus com 5% OFF no PIX e cupom BEMVINDO10.',
+    ctaText: 'Ver Europeus',
+    link: '#lancamentos',
+    filterTarget: 'champions',
+    image: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1200&auto=format&fit=crop&q=80',
+    order: 2,
+    active: true
+  }
+];
+
+const DEFAULT_TEAMS = [
+  { id: 't-brasil', name: 'Brasil', query: 'brasil', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/9/99/Brazilian_Football_Confederation_logo.svg' },
+  { id: 't-arg', name: 'Argentina', query: 'argentina', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/1a/Flag_of_Argentina.svg' },
+  { id: 't-fra', name: 'França', query: 'franca', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/en/c/c3/Flag_of_France.svg' },
+  { id: 't-ale', name: 'Alemanha', query: 'alemanha', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/en/b/ba/Flag_of_Germany.svg' },
+  { id: 't-por', name: 'Portugal', query: 'portugal', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_Portugal.svg' },
+  { id: 't-fla', name: 'Flamengo', query: 'flamengo', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/Flamengo_braz_logo.svg' },
+  { id: 't-pal', name: 'Palmeiras', query: 'palmeiras', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/10/Palmeiras_logo.svg' },
+  { id: 't-cor', name: 'Corinthians', query: 'corinthians', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/SC_Corinthians_Paulista.svg' },
+  { id: 't-vas', name: 'Vasco', query: 'vasco', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/4/43/CRVascodaGama.svg' },
+  { id: 't-spfc', name: 'São Paulo', query: 'sao paulo', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Brasao_do_Sao_Paulo_Futebol_Clube.svg' },
+  { id: 't-city', name: 'Man. City', query: 'manchester city', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg' },
+  { id: 't-real', name: 'Real Madrid', query: 'real madrid', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg' },
+  { id: 't-ars', name: 'Arsenal', query: 'arsenal', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg' },
+  { id: 't-bar', name: 'Barcelona', query: 'barcelona', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg' }
+];
+
+const daysAgo = (d) => new Date(Date.now() - d * 24 * 3600 * 1000).toISOString();
 
 const DEFAULT_DEMO_ORDERS = [
   {
@@ -251,9 +386,13 @@ const DEFAULT_DEMO_ORDERS = [
     isSimulated: true,
     simulationNotice: 'Pedido de exemplo — prévia',
     paymentMethod: 'pix',
+    shippingMethod: 'entrega',
+    trackingCode: '',
+    couponCode: 'BEMVINDO10',
+    couponDiscount: 14.99,
     customer: {
-      name: 'Lucas Ferreira (Exemplo)',
-      email: 'lucas.exemplo@deximports.com.br',
+      name: 'Lucas Ferreira',
+      email: 'lucas.ferreira@exemplo.com',
       phone: '(11) 98765-4321',
       cpf: '123.456.789-00',
       address: { street: 'Av. Paulista', number: '1000', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP', cep: '01310-100' }
@@ -261,8 +400,8 @@ const DEFAULT_DEMO_ORDERS = [
     items: [
       { id: 'manto-001', name: 'Camisa Flamengo I 24/25 All Sponsors - Titular', size: 'G', quantity: 1, price: 149.90, total: 149.90 }
     ],
-    pricing: { subtotal: 149.90, shipping: 19.90, discount: 7.50, total: 162.30 },
-    createdAt: new Date(Date.now() - 3600 * 1000 * 3).toISOString()
+    pricing: { subtotal: 149.90, shipping: 19.90, discount: 7.50, couponDiscount: 14.99, total: 147.31 },
+    createdAt: daysAgo(0.1)
   },
   {
     orderId: 'DEX-DEMO-1002',
@@ -270,9 +409,13 @@ const DEFAULT_DEMO_ORDERS = [
     isSimulated: true,
     simulationNotice: 'Pedido de exemplo — prévia',
     paymentMethod: 'credit_card',
+    shippingMethod: 'entrega',
+    trackingCode: '',
+    couponCode: '',
+    couponDiscount: 0,
     customer: {
-      name: 'Camila Andrade (Exemplo)',
-      email: 'camila.exemplo@deximports.com.br',
+      name: 'Camila Andrade',
+      email: 'camila.andrade@exemplo.com',
       phone: '(21) 99812-3344',
       cpf: '987.654.321-11',
       address: { street: 'Rua Voluntários da Pátria', number: '450', neighborhood: 'Botafogo', city: 'Rio de Janeiro', state: 'RJ', cep: '22270-010' }
@@ -281,17 +424,196 @@ const DEFAULT_DEMO_ORDERS = [
       { id: 'manto-007', name: 'Camisa Real Madrid I 24/25 Home - Champions League', size: 'M', quantity: 1, price: 159.90, total: 159.90 },
       { id: 'manto-008', name: 'Camisa Seleção Brasileira 2026 Canarinho Titular', size: 'P', quantity: 1, price: 149.90, total: 149.90 }
     ],
-    pricing: { subtotal: 309.80, shipping: 0, discount: 0, total: 309.80 },
-    createdAt: new Date(Date.now() - 3600 * 1000 * 18).toISOString()
+    pricing: { subtotal: 309.80, shipping: 0, discount: 0, couponDiscount: 0, total: 309.80 },
+    createdAt: daysAgo(1)
+  },
+  {
+    orderId: 'DEX-DEMO-1003',
+    status: 'enviado',
+    isSimulated: true,
+    simulationNotice: 'Pedido de exemplo — prévia',
+    paymentMethod: 'pix',
+    shippingMethod: 'entrega',
+    trackingCode: 'BR458921004BR',
+    couponCode: 'FRETEGRATIS',
+    couponDiscount: 19.90,
+    customer: {
+      name: 'Matheus Oliveira',
+      email: 'matheus.oliveira@exemplo.com',
+      phone: '(31) 99123-7788',
+      cpf: '456.123.789-22',
+      address: { street: 'Av. Afonso Pena', number: '820', neighborhood: 'Centro', city: 'Belo Horizonte', state: 'MG', cep: '30130-003' }
+    },
+    items: [
+      { id: 'manto-002', name: 'Camisa Palmeiras I 24/25 All Sponsors - Titular', size: 'GG', quantity: 1, price: 149.90, total: 149.90 }
+    ],
+    pricing: { subtotal: 149.90, shipping: 0, discount: 7.50, couponDiscount: 0, total: 142.40 },
+    createdAt: daysAgo(4)
+  },
+  {
+    orderId: 'DEX-DEMO-1004',
+    status: 'entregue',
+    isSimulated: true,
+    simulationNotice: 'Pedido de exemplo — prévia',
+    paymentMethod: 'pix',
+    shippingMethod: 'entrega',
+    trackingCode: 'BR991245780BR',
+    couponCode: '',
+    couponDiscount: 0,
+    customer: {
+      name: 'Camila Andrade',
+      email: 'camila.andrade@exemplo.com',
+      phone: '(21) 99812-3344',
+      cpf: '987.654.321-11',
+      address: { street: 'Rua Voluntários da Pátria', number: '450', neighborhood: 'Botafogo', city: 'Rio de Janeiro', state: 'RJ', cep: '22270-010' }
+    },
+    items: [
+      { id: 'manto-009', name: 'Camisa Manchester City I 24/25 Home - Premier League', size: 'G', quantity: 1, price: 159.90, total: 159.90 },
+      { id: 'manto-010', name: 'Camisa Retrô Clássica Europa 90s - Edição Colecionador', size: 'M', quantity: 1, price: 179.90, total: 179.90 }
+    ],
+    pricing: { subtotal: 339.80, shipping: 0, discount: 16.99, couponDiscount: 0, total: 322.81 },
+    createdAt: daysAgo(11)
+  },
+  {
+    orderId: 'DEX-DEMO-1005',
+    status: 'entregue',
+    isSimulated: true,
+    simulationNotice: 'Pedido de exemplo — prévia',
+    paymentMethod: 'credit_card',
+    shippingMethod: 'retirada',
+    trackingCode: '',
+    couponCode: 'DEX20',
+    couponDiscount: 20,
+    customer: {
+      name: 'Bruno Henrique Costa',
+      email: 'bruno.costa@exemplo.com',
+      phone: '(11) 97445-1209',
+      cpf: '321.654.987-33',
+      address: { street: 'Retirada no Local', number: '-', neighborhood: 'Centro', city: 'São Paulo', state: 'SP', cep: '01310-100' }
+    },
+    items: [
+      { id: 'manto-004', name: 'Camisa Corinthians II 24/25 All Sponsors - Listrada', size: 'M', quantity: 2, price: 149.90, total: 299.80 }
+    ],
+    pricing: { subtotal: 299.80, shipping: 0, discount: 0, couponDiscount: 20, total: 279.80 },
+    createdAt: daysAgo(19)
   }
 ];
 
-// Hash SHA-256 com salt do acesso de demonstração da prévia (senha NUNCA em texto puro no frontend)
-const PREVIEW_AUTH_SALT = 'dex-imports-v1-salt';
-const PREVIEW_DEFAULT_HASH = '9e27b86eb2bee2bcf50fc36eba07759c899ca9b7e25ee8dbcee76bb80d1c9ebe';
-const PREVIEW_ADMIN_IDS = ['admin', 'admin@deximports.com.br'];
+const DEFAULT_REVIEWS = [
+  {
+    id: 'rev-001',
+    productId: 'manto-001',
+    author: 'Gabriel M.',
+    rating: 5,
+    comment: 'Qualidade absurda! Tecido muito confortável e chegou rapidinho com rastreio.',
+    reply: 'Valeu Gabriel! Tamo junto, aproveite seu manto novo!',
+    status: 'aprovada',
+    createdAt: daysAgo(5)
+  },
+  {
+    id: 'rev-002',
+    productId: 'manto-007',
+    author: 'Thiago S.',
+    rating: 5,
+    comment: 'A camisa do Real Madrid ficou perfeita com a personalização. Recomendo demais a DEX IMPORTS!',
+    reply: '',
+    status: 'aprovada',
+    createdAt: daysAgo(3)
+  },
+  {
+    id: 'rev-003',
+    productId: 'manto-002',
+    author: 'Fernanda R.',
+    rating: 4,
+    comment: 'Linda demais, comprei de presente para meu namorado e serviu certinho.',
+    reply: '',
+    status: 'pendente',
+    createdAt: daysAgo(0.5)
+  }
+];
 
-// --- Helpers de Armazenamento Local (Modo Prévia) ---
+const DEFAULT_PAGES = [
+  {
+    slug: 'sobre',
+    title: 'Sobre a DEX IMPORTS',
+    seoTitle: 'Sobre a DEX IMPORTS | Camisas de Time 1:1',
+    seoDescription: 'Conheça a história e o padrão de qualidade das camisas importadas da DEX IMPORTS.',
+    content: 'A DEX IMPORTS nasceu da paixão pelo futebol e pela qualidade. Trabalhamos com camisas tailandesas padrão 1:1, tecidos respiráveis de alta durabilidade, personalização oficial e envio rastreado para todo o Brasil.\n\nNosso compromisso é entregar o manto do seu time com atendimento humano no WhatsApp e transparência em cada etapa do pedido.'
+  },
+  {
+    slug: 'trocas',
+    title: 'Trocas e Devoluções',
+    seoTitle: 'Política de Trocas e Devoluções | DEX IMPORTS',
+    seoDescription: 'Saiba como funciona a primeira troca grátis e devolução de produtos na DEX IMPORTS.',
+    content: 'Você tem até 7 dias corridos após o recebimento para solicitar troca ou devolução por arrependimento (produtos sem uso, com etiqueta e sem personalização).\n\nEm caso de defeito de fabricação, realizamos a substituição sem nenhum custo adicional. Basta chamar nossa equipe no WhatsApp informando o número do pedido.'
+  },
+  {
+    slug: 'faq',
+    title: 'Perguntas Frequentes',
+    seoTitle: 'Perguntas Frequentes (FAQ) | DEX IMPORTS',
+    seoDescription: 'Tire suas dúvidas sobre tamanhos, prazos de entrega, PIX e personalização.',
+    content: '1. Qual a qualidade das camisas?\nTrabalhamos com padrão tailandês 1:1, tecido leve dry-fit e acabamento fiel.\n\n2. Como escolho o tamanho ideal?\nRecomendamos conferir nossas medidas ou pedir um tamanho acima se preferir caimento mais solto.\n\n3. Qual o prazo de envio?\nPedidos em pronta entrega são postados em até 24h úteis com código de rastreio.\n\n4. Tem desconto no PIX?\nSim! Desconto automático aplicado no checkout.'
+  },
+  {
+    slug: 'privacidade',
+    title: 'Política de Privacidade',
+    seoTitle: 'Política de Privacidade | DEX IMPORTS',
+    seoDescription: 'Como protegemos seus dados pessoais em conformidade com a LGPD.',
+    content: 'A DEX IMPORTS respeita a sua privacidade e cumpre integralmente a Lei Geral de Proteção de Dados (LGPD).\n\nSeus dados cadastrais são utilizados exclusivamente para processamento de pedidos, emissão de entrega e comunicação de rastreamento. Jamais vendemos ou compartilhamos suas informações com terceiros não autorizados.'
+  }
+];
+
+const DEFAULT_ABANDONED = [
+  {
+    id: 'ab-001',
+    name: 'Pedro Augusto',
+    phone: '5511988221144',
+    email: 'pedro.augusto@exemplo.com',
+    items: [{ name: 'Camisa Flamengo I 24/25 All Sponsors - Titular', size: 'G', quantity: 1, price: 149.90 }],
+    total: 149.90,
+    recovered: false,
+    updatedAt: daysAgo(0.2)
+  },
+  {
+    id: 'ab-002',
+    name: 'Mariana Lopes',
+    phone: '5521994432211',
+    email: 'mariana.lopes@exemplo.com',
+    items: [{ name: 'Camisa Seleção Brasileira 2026 Canarinho Titular', size: 'P', quantity: 2, price: 149.90 }],
+    total: 299.80,
+    recovered: false,
+    updatedAt: daysAgo(1.2)
+  }
+];
+
+// Hashes SHA-256 com salt (nenhuma senha em texto puro no frontend!)
+const PREVIEW_AUTH_SALT = 'dex-imports-v1-salt';
+const DEFAULT_ADMIN_USERS = [
+  {
+    id: 'usr-owner-1',
+    name: 'Dono DEX IMPORTS',
+    username: 'admin',
+    email: 'admin@deximports.com.br',
+    role: 'owner',
+    active: true,
+    passwordHash: '9e27b86eb2bee2bcf50fc36eba07759c899ca9b7e25ee8dbcee76bb80d1c9ebe',
+    createdAt: daysAgo(30)
+  },
+  {
+    id: 'usr-staff-1',
+    name: 'Atendimento / Equipe',
+    username: 'equipe',
+    email: 'equipe@deximports.com.br',
+    role: 'staff',
+    active: true,
+    passwordHash: '87bed29dc7e57b4b1fd498e373ef43ea55e2e60b32710611eda796c96cb235bf',
+    createdAt: daysAgo(15)
+  }
+];
+
+// ========================================================
+// HELPERS LOCALSTORAGE & CRYPTO
+// ========================================================
 function readLocal(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -305,23 +627,11 @@ function writeLocal(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
-function getLocalProducts() {
-  const stored = readLocal(CONFIG.STORAGE_KEYS.PRODUCTS, null);
-  if (Array.isArray(stored) && stored.length > 0) return stored;
-  writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, DEFAULT_PRODUCTS);
-  return [...DEFAULT_PRODUCTS];
-}
-
-function getLocalOrders() {
-  const stored = readLocal(CONFIG.STORAGE_KEYS.ORDERS, null);
-  if (Array.isArray(stored)) return stored;
-  writeLocal(CONFIG.STORAGE_KEYS.ORDERS, DEFAULT_DEMO_ORDERS);
-  return [...DEFAULT_DEMO_ORDERS];
-}
-
-function getLocalSettings() {
-  const stored = readLocal(CONFIG.STORAGE_KEYS.SETTINGS, null);
-  return { ...CONFIG.DEFAULT_SETTINGS, ...(stored || {}) };
+function ensureSeed(key, seedValue) {
+  const stored = readLocal(key, null);
+  if (stored !== null) return stored;
+  writeLocal(key, seedValue);
+  return JSON.parse(JSON.stringify(seedValue));
 }
 
 async function sha256Hex(text) {
@@ -335,10 +645,8 @@ async function sha256Hex(text) {
   return '';
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 1800) {
-  if (!CONFIG.API_BASE_URL) {
-    throw new Error('PREVIEW_OFFLINE_MODE');
-  }
+async function fetchWithTimeout(url, options = {}, timeoutMs = 1500) {
+  if (!CONFIG.API_BASE_URL) throw new Error('PREVIEW_OFFLINE_MODE');
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -352,13 +660,153 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 1800) {
 }
 
 export function resolveAssetPath(src, depth = 0) {
-  if (!src) {
-    return `${'../'.repeat(depth)}${CONFIG.PLACEHOLDER_IMAGE}`;
-  }
-  if (/^(https?:|data:|blob:|\/)/i.test(src)) {
-    return src;
-  }
+  if (!src) return `${'../'.repeat(depth)}${CONFIG.PLACEHOLDER_IMAGE}`;
+  if (/^(https?:|data:|blob:|\/)/i.test(src)) return src;
   return `${'../'.repeat(depth)}${src}`;
+}
+
+export function formatBRL(val) {
+  return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+}
+
+function getLocalSettings() {
+  const stored = readLocal(CONFIG.STORAGE_KEYS.SETTINGS, null) || {};
+  return {
+    ...CONFIG.DEFAULT_SETTINGS,
+    ...stored,
+    sections: { ...CONFIG.DEFAULT_SETTINGS.sections, ...(stored.sections || {}) },
+    whatsappTemplates: { ...CONFIG.DEFAULT_SETTINGS.whatsappTemplates, ...(stored.whatsappTemplates || {}) }
+  };
+}
+
+function getLocalProducts() {
+  const list = ensureSeed(CONFIG.STORAGE_KEYS.PRODUCTS, DEFAULT_PRODUCTS);
+  return list.map((p, idx) => ({
+    categories: Array.isArray(p.categories) && p.categories.length
+      ? p.categories
+      : Array.from(new Set([p.category, p.league, ...(p.tags || [])].filter(Boolean))),
+    stockBySize: p.stockBySize || {},
+    featuredOrder: p.featuredOrder ?? (idx + 1),
+    active: p.active !== false,
+    ...p
+  }));
+}
+
+function getLocalOrders() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.ORDERS, DEFAULT_DEMO_ORDERS);
+}
+
+function getLocalCoupons() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.COUPONS, DEFAULT_COUPONS);
+}
+
+function getLocalPromotions() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.PROMOTIONS, DEFAULT_PROMOTIONS);
+}
+
+function getLocalBanners() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.BANNERS, DEFAULT_BANNERS).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
+function getLocalCategories() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.CATEGORIES, CONFIG.CATEGORIES);
+}
+
+function getLocalTeams() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.TEAMS, DEFAULT_TEAMS);
+}
+
+function getLocalReviews() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.REVIEWS, DEFAULT_REVIEWS);
+}
+
+function getLocalPages() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.PAGES, DEFAULT_PAGES);
+}
+
+function getLocalAbandoned() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.ABANDONED, DEFAULT_ABANDONED);
+}
+
+function getLocalAdminUsers() {
+  const users = ensureSeed(CONFIG.STORAGE_KEYS.ADMIN_USERS, DEFAULT_ADMIN_USERS);
+  // Migra alteração de senha antiga caso exista
+  const legacyHash = localStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_HASH);
+  if (legacyHash && users[0] && users[0].id === 'usr-owner-1') {
+    users[0].passwordHash = legacyHash;
+  }
+  return users;
+}
+
+function recordActivity(action, target = '') {
+  const session = API.getAdminSession();
+  const logs = readLocal(CONFIG.STORAGE_KEYS.ACTIVITY_LOGS, []);
+  logs.unshift({
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    user: session?.user?.name || session?.user?.username || 'Sistema',
+    role: session?.user?.role || 'owner',
+    action,
+    target,
+    createdAt: new Date().toISOString()
+  });
+  writeLocal(CONFIG.STORAGE_KEYS.ACTIVITY_LOGS, logs.slice(0, 150));
+}
+
+function isDateWithinRange(startDate, endDate) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (startDate && today < startDate) return false;
+  if (endDate && today > endDate) return false;
+  return true;
+}
+
+export function getEffectiveProductPricing(product, promotions = null) {
+  const promos = promotions || getLocalPromotions();
+  const basePrice = Number(product.price) || 0;
+  let effectivePrice = basePrice;
+  let effectiveOriginal = product.originalPrice ? Number(product.originalPrice) : null;
+  let promoLabel = '';
+
+  const productCats = Array.isArray(product.categories) && product.categories.length
+    ? product.categories.map(c => c.toLowerCase())
+    : [product.category, product.league].filter(Boolean).map(c => c.toLowerCase());
+
+  const activePromos = promos.filter(pr => pr.active && isDateWithinRange(pr.startDate, pr.endDate));
+  for (const pr of activePromos) {
+    const matchesProduct = pr.targetType === 'product' && pr.targetId === product.id;
+    const matchesCategory = pr.targetType === 'category' && productCats.includes(String(pr.targetId || '').toLowerCase());
+    if (matchesProduct || matchesCategory) {
+      const pct = Number(pr.discountPercent) || 0;
+      if (pct > 0 && pct < 95) {
+        const discounted = Number((basePrice * (1 - pct / 100)).toFixed(2));
+        if (discounted < effectivePrice) {
+          effectiveOriginal = Math.max(effectiveOriginal || 0, basePrice);
+          effectivePrice = discounted;
+          promoLabel = pr.title;
+        }
+      }
+    }
+  }
+
+  const badge =
+    effectiveOriginal && effectiveOriginal > effectivePrice
+      ? `-${Math.round(((effectiveOriginal - effectivePrice) / effectiveOriginal) * 100)}%`
+      : (product.badge || '');
+
+  return {
+    price: effectivePrice,
+    originalPrice: effectiveOriginal && effectiveOriginal > effectivePrice ? effectiveOriginal : null,
+    badge,
+    promoLabel
+  };
+}
+
+export function isProductOutOfStock(product) {
+  const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const sbs = product.stockBySize || {};
+  if (!sizes.length) return false;
+  const trackedSizes = sizes.filter(s => sbs[s] !== undefined && sbs[s] !== '');
+  if (!trackedSizes.length) return false;
+  return sizes.every(s => sbs[s] !== undefined && Number(sbs[s]) <= 0);
 }
 
 function applyProductFilters(list, { category, league, team, search, sort, featured, includeHidden } = {}) {
@@ -366,25 +814,16 @@ function applyProductFilters(list, { category, league, team, search, sort, featu
   if (!includeHidden) {
     result = result.filter(p => p.active !== false);
   }
-  if (category && category !== 'todos') {
-    const cat = category.toLowerCase();
+  const catFilter = (category && category !== 'todos' ? category : league && league !== 'todos' ? league : '').toLowerCase();
+  if (catFilter) {
     result = result.filter(p => {
+      const cats = Array.isArray(p.categories) ? p.categories.map(c => c.toLowerCase()) : [];
       const tags = Array.isArray(p.tags) ? p.tags.map(t => t.toLowerCase()) : [];
       return (
-        (p.category || '').toLowerCase() === cat ||
-        (p.league || '').toLowerCase() === cat ||
-        tags.includes(cat)
-      );
-    });
-  }
-  if (league && league !== 'todos') {
-    const lg = league.toLowerCase();
-    result = result.filter(p => {
-      const tags = Array.isArray(p.tags) ? p.tags.map(t => t.toLowerCase()) : [];
-      return (
-        (p.league || '').toLowerCase() === lg ||
-        (p.category || '').toLowerCase() === lg ||
-        tags.includes(lg)
+        (p.category || '').toLowerCase() === catFilter ||
+        (p.league || '').toLowerCase() === catFilter ||
+        cats.includes(catFilter) ||
+        tags.includes(catFilter)
       );
     });
   }
@@ -401,29 +840,29 @@ function applyProductFilters(list, { category, league, team, search, sort, featu
         (p.name || '').toLowerCase().includes(term) ||
         (p.description || '').toLowerCase().includes(term) ||
         (p.team || '').toLowerCase().includes(term) ||
-        (p.league || '').toLowerCase().includes(term) ||
-        (p.category || '').toLowerCase().includes(term)
+        (p.league || '').toLowerCase().includes(term)
     );
   }
   if (featured === true || featured === 'true') {
     result = result.filter(p => p.featured === true);
+    result.sort((a, b) => (a.featuredOrder || 999) - (b.featuredOrder || 999));
   }
-  if (sort === 'menor-preco') {
-    result.sort((a, b) => a.price - b.price);
-  } else if (sort === 'maior-preco') {
-    result.sort((a, b) => b.price - a.price);
-  }
+  if (sort === 'menor-preco') result.sort((a, b) => a.price - b.price);
+  if (sort === 'maior-preco') result.sort((a, b) => b.price - a.price);
   return result;
 }
 
+// ========================================================
+// API PRINCIPAL DEX IMPORTS
+// ========================================================
 export const API = {
-  // --- CONFIGURAÇÕES PÚBLICAS DA LOJA ---
+  // --- CONFIGURAÇÕES ---
   async getSettings() {
     try {
       const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/settings`);
       if (!resp.ok) throw new Error('offline');
       const json = await resp.json();
-      const merged = { ...CONFIG.DEFAULT_SETTINGS, ...(json.data || {}) };
+      const merged = { ...getLocalSettings(), ...(json.data || {}) };
       writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, merged);
       return merged;
     } catch {
@@ -431,128 +870,862 @@ export const API = {
     }
   },
 
-  // --- PRODUTOS PÚBLICOS (VITRINE) ---
-  async getProducts(filters = {}) {
-    const params = new URLSearchParams();
-    if (filters.category) params.append('category', filters.category);
-    if (filters.league) params.append('league', filters.league);
-    if (filters.team) params.append('team', filters.team);
-    if (filters.search) params.append('search', filters.search);
-    if (filters.sort) params.append('sort', filters.sort);
-    if (filters.featured) params.append('featured', String(filters.featured));
+  async adminSaveSettings(settingsData) {
+    const current = getLocalSettings();
+    const merged = {
+      ...current,
+      ...settingsData,
+      sections: { ...current.sections, ...(settingsData.sections || {}) },
+      whatsappTemplates: { ...current.whatsappTemplates, ...(settingsData.whatsappTemplates || {}) }
+    };
+    writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, merged);
+    recordActivity('Atualizou configurações da loja', merged.storeName);
 
     try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/products?${params.toString()}`, {
-        headers: { Accept: 'application/json' }
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
+        body: JSON.stringify(merged)
       });
-      if (!resp.ok) throw new Error('API offline');
-      const json = await resp.json();
-      return json.data || [];
+      if (resp.ok) {
+        const json = await resp.json();
+        writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, { ...merged, ...(json.data || {}) });
+      }
     } catch {
-      return applyProductFilters(getLocalProducts(), filters);
+      // modo prévia
     }
+    return merged;
   },
 
-  // --- CÁLCULO DO CHECKOUT ---
-  async calculateCart(items, paymentMethod = 'pix') {
+  // --- PRODUTOS ---
+  async getProducts(filters = {}) {
+    let rawList;
     try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/checkout/calculate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, paymentMethod })
-      });
-      if (!resp.ok) throw new Error('Falha no cálculo do servidor');
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.search) params.append('search', filters.search);
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/products?${params.toString()}`);
+      if (!resp.ok) throw new Error('offline');
       const json = await resp.json();
-      return json.data;
+      rawList = json.data || [];
     } catch {
-      const catalog = getLocalProducts();
-      let subtotal = 0;
-      const verifiedItems = items.map(it => {
-        const p = catalog.find(prod => prod.id === it.productId);
-        const price = p ? Number(p.price) : Number(it.price || 149.90);
-        const total = Number((price * it.quantity).toFixed(2));
-        subtotal += total;
-        return {
-          ...it,
-          id: it.productId,
-          price,
-          total,
-          name: p ? p.name : (it.name || 'Camisa DEX IMPORTS'),
-          image: p?.images?.[0] || it.image || CONFIG.PLACEHOLDER_IMAGE
-        };
-      });
-      subtotal = Number(subtotal.toFixed(2));
-      const shipping = subtotal >= CONFIG.FREE_SHIPPING_THRESHOLD ? 0 : CONFIG.DEFAULT_SHIPPING_COST;
-      const discount = paymentMethod === 'pix' ? Number((subtotal * CONFIG.PIX_DISCOUNT_RATE).toFixed(2)) : 0;
-      const total = Number((subtotal + shipping - discount).toFixed(2));
-      return { verifiedItems, subtotal, shipping, discount, total };
+      rawList = applyProductFilters(getLocalProducts(), filters);
     }
+
+    const promos = getLocalPromotions();
+    const reviews = getLocalReviews().filter(r => r.status === 'aprovada');
+    return rawList.map(p => {
+      const eff = getEffectiveProductPricing(p, promos);
+      const prodRevs = reviews.filter(r => r.productId === p.id);
+      const avgRating = prodRevs.length
+        ? Number((prodRevs.reduce((s, r) => s + Number(r.rating), 0) / prodRevs.length).toFixed(1))
+        : (p.rating || 5.0);
+      return {
+        ...p,
+        basePrice: p.price,
+        price: eff.price,
+        originalPrice: eff.originalPrice,
+        badge: eff.badge,
+        promoLabel: eff.promoLabel,
+        rating: avgRating,
+        reviewsCount: prodRevs.length || p.reviewsCount || 0
+      };
+    });
+  },
+
+  // --- CUPONS ---
+  getCoupons() {
+    return getLocalCoupons();
+  },
+
+  saveCoupon(couponData, existingId = null) {
+    const list = getLocalCoupons();
+    const code = String(couponData.code || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!code) throw new Error('Informe o código do cupom.');
+    const duplicate = list.find(c => c.code === code && c.id !== existingId);
+    if (duplicate) throw new Error(`Já existe um cupom com o código "${code}".`);
+
+    const normalized = {
+      code,
+      type: couponData.type || 'percent', // 'percent' | 'fixed' | 'free_shipping'
+      value: couponData.type === 'free_shipping' ? 0 : Math.max(0, Number(couponData.value) || 0),
+      minOrder: Math.max(0, Number(couponData.minOrder) || 0),
+      startDate: couponData.startDate || '',
+      endDate: couponData.endDate || '',
+      maxUses: Number(couponData.maxUses) || 0, // 0 = ilimitado
+      maxPerCustomer: Number(couponData.maxPerCustomer) || 0,
+      active: couponData.active !== false,
+      description: String(couponData.description || '').trim()
+    };
+
+    if (existingId) {
+      const idx = list.findIndex(c => c.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], ...normalized };
+        writeLocal(CONFIG.STORAGE_KEYS.COUPONS, list);
+        recordActivity('Editou cupom', code);
+        return list[idx];
+      }
+    }
+
+    const created = {
+      id: `cup-${Date.now()}`,
+      usedCount: 0,
+      usedBy: [],
+      createdAt: new Date().toISOString(),
+      ...normalized
+    };
+    list.unshift(created);
+    writeLocal(CONFIG.STORAGE_KEYS.COUPONS, list);
+    recordActivity('Criou cupom', code);
+    return created;
+  },
+
+  toggleCoupon(id) {
+    const list = getLocalCoupons();
+    const idx = list.findIndex(c => c.id === id);
+    if (idx === -1) return null;
+    list[idx].active = !list[idx].active;
+    writeLocal(CONFIG.STORAGE_KEYS.COUPONS, list);
+    recordActivity(list[idx].active ? 'Ativou cupom' : 'Desativou cupom', list[idx].code);
+    return list[idx];
+  },
+
+  deleteCoupon(id) {
+    const list = getLocalCoupons();
+    const target = list.find(c => c.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.COUPONS, list.filter(c => c.id !== id));
+    if (target) recordActivity('Excluiu cupom', target.code);
+    return true;
+  },
+
+  validateCoupon(rawCode, subtotal, customerEmail = '') {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { valid: false, error: 'Digite um código de cupom.' };
+
+    const coupon = getLocalCoupons().find(c => c.code === code);
+    if (!coupon) return { valid: false, error: 'Cupom não encontrado.' };
+    if (!coupon.active) return { valid: false, error: 'Este cupom está inativo no momento.' };
+    if (!isDateWithinRange(coupon.startDate, coupon.endDate)) {
+      return { valid: false, error: 'Cupom fora do prazo de validade.' };
+    }
+    if (coupon.minOrder > 0 && subtotal < coupon.minOrder) {
+      return {
+        valid: false,
+        error: `Pedido mínimo de ${formatBRL(coupon.minOrder)} para usar este cupom.`
+      };
+    }
+    if (coupon.maxUses > 0 && (coupon.usedCount || 0) >= coupon.maxUses) {
+      return { valid: false, error: 'Limite total de usos deste cupom foi atingido.' };
+    }
+    if (coupon.maxPerCustomer > 0 && customerEmail) {
+      const emailNorm = customerEmail.trim().toLowerCase();
+      const customerUses = (coupon.usedBy || []).filter(e => e === emailNorm).length;
+      if (customerUses >= coupon.maxPerCustomer) {
+        return { valid: false, error: 'Você já atingiu o limite de uso deste cupom.' };
+      }
+    }
+
+    let discount = 0;
+    let freeShipping = false;
+    if (coupon.type === 'percent') {
+      discount = Number(((subtotal * coupon.value) / 100).toFixed(2));
+    } else if (coupon.type === 'fixed') {
+      discount = Number(Math.min(subtotal, coupon.value).toFixed(2));
+    } else if (coupon.type === 'free_shipping') {
+      freeShipping = true;
+    }
+
+    return { valid: true, coupon, discount, freeShipping };
+  },
+
+  // --- PROMOÇÕES ---
+  getPromotions() {
+    return getLocalPromotions();
+  },
+
+  savePromotion(promoData, existingId = null) {
+    const list = getLocalPromotions();
+    const normalized = {
+      title: String(promoData.title || '').trim(),
+      targetType: promoData.targetType || 'category',
+      targetId: String(promoData.targetId || '').trim(),
+      discountPercent: Math.min(90, Math.max(1, Number(promoData.discountPercent) || 10)),
+      startDate: promoData.startDate || '',
+      endDate: promoData.endDate || '',
+      active: promoData.active !== false
+    };
+    if (!normalized.title || !normalized.targetId) throw new Error('Informe título e alvo da promoção.');
+
+    if (existingId) {
+      const idx = list.findIndex(p => p.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], ...normalized };
+        writeLocal(CONFIG.STORAGE_KEYS.PROMOTIONS, list);
+        recordActivity('Editou promoção', normalized.title);
+        return list[idx];
+      }
+    }
+
+    const created = { id: `promo-${Date.now()}`, ...normalized };
+    list.unshift(created);
+    writeLocal(CONFIG.STORAGE_KEYS.PROMOTIONS, list);
+    recordActivity('Criou promoção', normalized.title);
+    return created;
+  },
+
+  togglePromotion(id) {
+    const list = getLocalPromotions();
+    const idx = list.findIndex(p => p.id === id);
+    if (idx === -1) return null;
+    list[idx].active = !list[idx].active;
+    writeLocal(CONFIG.STORAGE_KEYS.PROMOTIONS, list);
+    recordActivity(list[idx].active ? 'Ativou promoção' : 'Pausou promoção', list[idx].title);
+    return list[idx];
+  },
+
+  deletePromotion(id) {
+    const list = getLocalPromotions();
+    const target = list.find(p => p.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.PROMOTIONS, list.filter(p => p.id !== id));
+    if (target) recordActivity('Excluiu promoção', target.title);
+    return true;
+  },
+
+  // --- BANNERS ---
+  getBanners() {
+    return getLocalBanners();
+  },
+
+  saveBanner(data, existingId = null) {
+    const list = getLocalBanners();
+    const normalized = {
+      badge: String(data.badge || '').trim(),
+      titleLine1: String(data.titleLine1 || '').trim(),
+      titleLine2: String(data.titleLine2 || '').trim(),
+      subtitle: String(data.subtitle || '').trim(),
+      ctaText: String(data.ctaText || 'Ver Ofertas').trim(),
+      link: String(data.link || '#lancamentos').trim(),
+      filterTarget: String(data.filterTarget || 'todos').trim(),
+      image: data.image || CONFIG.PLACEHOLDER_IMAGE,
+      order: Number(data.order) || list.length + 1,
+      active: data.active !== false
+    };
+
+    if (existingId) {
+      const idx = list.findIndex(b => b.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], ...normalized };
+        writeLocal(CONFIG.STORAGE_KEYS.BANNERS, list);
+        recordActivity('Editou banner da home', normalized.titleLine1);
+        return list[idx];
+      }
+    }
+
+    const created = { id: `ban-${Date.now()}`, ...normalized };
+    list.push(created);
+    writeLocal(CONFIG.STORAGE_KEYS.BANNERS, list);
+    recordActivity('Adicionou banner da home', normalized.titleLine1);
+    return created;
+  },
+
+  moveBanner(id, direction) {
+    const list = getLocalBanners();
+    const idx = list.findIndex(b => b.id === id);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= list.length) return list;
+    [list[idx], list[swapIdx]] = [list[swapIdx], list[idx]];
+    list.forEach((b, i) => (b.order = i + 1));
+    writeLocal(CONFIG.STORAGE_KEYS.BANNERS, list);
+    return list;
+  },
+
+  toggleBanner(id) {
+    const list = getLocalBanners();
+    const idx = list.findIndex(b => b.id === id);
+    if (idx === -1) return null;
+    list[idx].active = !list[idx].active;
+    writeLocal(CONFIG.STORAGE_KEYS.BANNERS, list);
+    recordActivity(list[idx].active ? 'Ativou banner' : 'Desativou banner', list[idx].titleLine1);
+    return list[idx];
+  },
+
+  deleteBanner(id) {
+    const list = getLocalBanners().filter(b => b.id !== id);
+    list.forEach((b, i) => (b.order = i + 1));
+    writeLocal(CONFIG.STORAGE_KEYS.BANNERS, list);
+    recordActivity('Excluiu banner', id);
+    return true;
+  },
+
+  // --- ORDEM DOS DESTAQUES NA HOME ---
+  moveFeaturedProduct(productId, direction) {
+    const list = getLocalProducts();
+    const featured = list
+      .filter(p => p.featured)
+      .sort((a, b) => (a.featuredOrder || 999) - (b.featuredOrder || 999));
+    const idx = featured.findIndex(p => p.id === productId);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= featured.length) return featured;
+    [featured[idx], featured[swapIdx]] = [featured[swapIdx], featured[idx]];
+    featured.forEach((fp, i) => {
+      const target = list.find(p => p.id === fp.id);
+      if (target) target.featuredOrder = i + 1;
+    });
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+    recordActivity('Reordenou destaques da home', featured[swapIdx].name);
+    return featured;
+  },
+
+  // --- CATEGORIAS E TIMES ---
+  getCategories() {
+    return getLocalCategories();
+  },
+
+  saveCategory(data, existingId = null) {
+    const list = getLocalCategories();
+    const label = String(data.label || '').trim();
+    if (!label) throw new Error('Informe o nome da categoria.');
+    const slug = (data.id || label)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    if (existingId) {
+      const idx = list.findIndex(c => c.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], label, type: data.type || list[idx].type || 'category', image: data.image || list[idx].image };
+        writeLocal(CONFIG.STORAGE_KEYS.CATEGORIES, list);
+        recordActivity('Editou categoria', label);
+        return list[idx];
+      }
+    }
+
+    const created = {
+      id: slug || `cat-${Date.now()}`,
+      label,
+      type: data.type || 'category',
+      image: data.image || CONFIG.PLACEHOLDER_IMAGE
+    };
+    list.push(created);
+    writeLocal(CONFIG.STORAGE_KEYS.CATEGORIES, list);
+    recordActivity('Criou categoria', label);
+    return created;
+  },
+
+  deleteCategory(id) {
+    const list = getLocalCategories();
+    const found = list.find(c => c.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.CATEGORIES, list.filter(c => c.id !== id));
+    if (found) recordActivity('Excluiu categoria', found.label);
+    return true;
+  },
+
+  getTeams() {
+    return getLocalTeams();
+  },
+
+  saveTeam(data, existingId = null) {
+    const list = getLocalTeams();
+    const name = String(data.name || '').trim();
+    if (!name) throw new Error('Informe o nome do time.');
+    const query = String(data.query || name).trim().toLowerCase();
+
+    if (existingId) {
+      const idx = list.findIndex(t => t.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], name, query, league: data.league || 'brasileirao', shield: data.shield || list[idx].shield };
+        writeLocal(CONFIG.STORAGE_KEYS.TEAMS, list);
+        recordActivity('Editou time', name);
+        return list[idx];
+      }
+    }
+
+    const created = {
+      id: `t-${Date.now()}`,
+      name,
+      query,
+      league: data.league || 'brasileirao',
+      shield: data.shield || CONFIG.PLACEHOLDER_IMAGE
+    };
+    list.push(created);
+    writeLocal(CONFIG.STORAGE_KEYS.TEAMS, list);
+    recordActivity('Adicionou time', name);
+    return created;
+  },
+
+  deleteTeam(id) {
+    const list = getLocalTeams();
+    const found = list.find(t => t.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.TEAMS, list.filter(t => t.id !== id));
+    if (found) recordActivity('Excluiu time', found.name);
+    return true;
+  },
+
+  // --- ESTOQUE & HISTÓRICO ---
+  getStockLogs() {
+    return readLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, []);
+  },
+
+  adjustStock(productId, size, delta, reason = 'Ajuste manual') {
+    const list = getLocalProducts();
+    const idx = list.findIndex(p => p.id === productId);
+    if (idx === -1) throw new Error('Produto não encontrado.');
+
+    const prod = list[idx];
+    const sbs = { ...(prod.stockBySize || {}) };
+    const prevQty = Number(sbs[size] ?? 0);
+    const nextQty = Math.max(0, prevQty + Number(delta));
+    sbs[size] = nextQty;
+    prod.stockBySize = sbs;
+    prod.stock = Object.values(sbs).reduce((a, b) => a + (Number(b) || 0), 0);
+    prod.updatedAt = new Date().toISOString();
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+
+    const session = this.getAdminSession();
+    const logs = readLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, []);
+    logs.unshift({
+      id: `stk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      productId: prod.id,
+      productName: prod.name,
+      size,
+      type: delta >= 0 ? 'entrada' : 'saida',
+      delta: Number(delta),
+      previousQty: prevQty,
+      newQty: nextQty,
+      reason: String(reason || 'Ajuste manual').trim(),
+      user: session?.user?.name || 'Sistema',
+      createdAt: new Date().toISOString()
+    });
+    writeLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, logs.slice(0, 200));
+    recordActivity(`Ajustou estoque (${delta >= 0 ? '+' : ''}${delta})`, `${prod.name} [Tam ${size}]`);
+    return prod;
+  },
+
+  getLowStockItems() {
+    const settings = getLocalSettings();
+    const threshold = Number(settings.lowStockThreshold ?? 3);
+    const products = getLocalProducts();
+    const alerts = [];
+    for (const p of products) {
+      const sbs = p.stockBySize || {};
+      for (const size of p.sizes || []) {
+        if (sbs[size] !== undefined && sbs[size] !== '') {
+          const qty = Number(sbs[size]);
+          if (qty <= threshold) {
+            alerts.push({
+              productId: p.id,
+              productName: p.name,
+              image: p.images?.[0] || CONFIG.PLACEHOLDER_IMAGE,
+              size,
+              qty,
+              outOfStock: qty === 0
+            });
+          }
+        }
+      }
+    }
+    return alerts.sort((a, b) => a.qty - b.qty);
+  },
+
+  // --- CÁLCULO DO CHECKOUT (COM CUPOM, PROMOÇÃO, FRETE E RETIRADA) ---
+  async calculateCart(items, paymentMethod = 'pix', { couponCode = '', shippingMethod = 'entrega', customerEmail = '' } = {}) {
+    const settings = getLocalSettings();
+    const catalog = getLocalProducts();
+    const promos = getLocalPromotions();
+
+    let subtotal = 0;
+    const verifiedItems = items.map(it => {
+      const p = catalog.find(prod => prod.id === it.productId);
+      const eff = p ? getEffectiveProductPricing(p, promos) : { price: Number(it.price || 149.90) };
+      const price = eff.price;
+      const total = Number((price * it.quantity).toFixed(2));
+      subtotal += total;
+      return {
+        ...it,
+        id: it.productId,
+        price,
+        total,
+        name: p ? p.name : (it.name || 'Camisa DEX IMPORTS'),
+        image: p?.images?.[0] || it.image || CONFIG.PLACEHOLDER_IMAGE
+      };
+    });
+    subtotal = Number(subtotal.toFixed(2));
+
+    let couponResult = { valid: false, discount: 0, freeShipping: false, coupon: null };
+    if (couponCode) {
+      couponResult = this.validateCoupon(couponCode, subtotal, customerEmail);
+    }
+
+    const freeThreshold = Number(settings.freeShippingThreshold ?? CONFIG.FREE_SHIPPING_THRESHOLD);
+    const fixedShipping = Number(settings.fixedShippingCost ?? CONFIG.DEFAULT_SHIPPING_COST);
+
+    let shipping = 0;
+    if (shippingMethod === 'retirada' && settings.pickupEnabled) {
+      shipping = 0;
+    } else if (couponResult.valid && couponResult.freeShipping) {
+      shipping = 0;
+    } else {
+      shipping = subtotal >= freeThreshold ? 0 : fixedShipping;
+    }
+
+    const couponDiscount = couponResult.valid ? couponResult.discount : 0;
+    const baseAfterCoupon = Math.max(0, subtotal - couponDiscount);
+    const pixPct = Number(settings.pixDiscountPercent ?? 5) / 100;
+    const discount = paymentMethod === 'pix' && settings.pixEnabled
+      ? Number((baseAfterCoupon * pixPct).toFixed(2))
+      : 0;
+    const total = Number(Math.max(0, baseAfterCoupon + shipping - discount).toFixed(2));
+
+    return {
+      verifiedItems,
+      subtotal,
+      shipping,
+      discount,
+      couponDiscount,
+      couponCode: couponResult.valid ? couponResult.coupon.code : '',
+      couponFreeShipping: Boolean(couponResult.valid && couponResult.freeShipping),
+      pixDiscountPercent: Number(settings.pixDiscountPercent ?? 5),
+      total
+    };
   },
 
   // --- CHECKOUT E PIX SIMULADO DEX IMPORTS ---
   async createCheckoutSession(payload) {
-    try {
-      const resp = await fetchWithTimeout(
-        `${CONFIG.API_BASE_URL}/checkout/session`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        },
-        3000
-      );
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error || 'Falha ao criar cobrança');
-      return json;
-    } catch {
-      const calc = await this.calculateCart(payload.items, payload.paymentMethod);
-      const orderId = `DEX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      const receiver = 'DEX IMPORTS';
-      const pixKey = 'pix@deximports.com.br';
-      const copyCode = `00020126580014br.gov.bcb.pix0121${pixKey}520400005303986540${calc.total.toFixed(2)}5802BR5911${receiver}6009SAO PAULO62070503***6304DEX1`;
+    const settings = getLocalSettings();
+    const calc = await this.calculateCart(payload.items, payload.paymentMethod, {
+      couponCode: payload.couponCode || '',
+      shippingMethod: payload.shippingMethod || 'entrega',
+      customerEmail: payload.customer?.email || ''
+    });
 
-      const pixPayload = {
-        receiver,
-        isSimulated: true,
-        simulationNotice: 'Pagamento simulado — prévia',
-        qrCodeImage: `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(copyCode)}`,
-        copyAndPaste: copyCode,
-        expiresInMinutes: 30
-      };
+    const orderId = `DEX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    const receiver = (settings.storeName || 'DEX IMPORTS').toUpperCase();
+    const pixKey = settings.pixKey || 'pix@deximports.com.br';
+    const copyCode = `00020126580014br.gov.bcb.pix0121${pixKey}520400005303986540${calc.total.toFixed(2)}5802BR5911${receiver.slice(0, 25)}6009SAO PAULO62070503***6304DEX2`;
 
-      const orderData = {
-        orderId,
-        status: 'novo',
-        isSimulated: true,
-        simulationNotice: 'Pagamento simulado — prévia',
-        customer: payload.customer,
-        paymentMethod: payload.paymentMethod,
-        items: calc.verifiedItems,
-        pricing: calc,
-        createdAt: new Date().toISOString()
-      };
+    const pixPayload = {
+      receiver,
+      pixKey,
+      isSimulated: true,
+      simulationNotice: 'Pagamento simulado — prévia',
+      qrCodeImage: `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(copyCode)}`,
+      copyAndPaste: copyCode,
+      expiresInMinutes: 30
+    };
 
-      // Salva o pedido localmente para aparecer imediatamente no Painel Admin
-      const orders = getLocalOrders();
-      orders.unshift(orderData);
-      writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+    const orderData = {
+      orderId,
+      status: 'novo',
+      isSimulated: true,
+      simulationNotice: 'Pagamento simulado — prévia',
+      customer: payload.customer,
+      paymentMethod: payload.paymentMethod,
+      shippingMethod: payload.shippingMethod || 'entrega',
+      trackingCode: '',
+      cancelReason: '',
+      couponCode: calc.couponCode || '',
+      couponDiscount: calc.couponDiscount || 0,
+      items: calc.verifiedItems,
+      pricing: calc,
+      createdAt: new Date().toISOString()
+    };
 
-      return {
-        success: true,
-        orderId,
-        paymentMethod: payload.paymentMethod,
-        isSimulated: true,
-        simulationNotice: 'Pagamento simulado — prévia',
-        total: calc.total,
-        pix: payload.paymentMethod === 'pix' ? pixPayload : null,
-        orderData
-      };
+    // 1. Salva pedido
+    const orders = getLocalOrders();
+    orders.unshift(orderData);
+    writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+
+    // 2. Incrementa uso do cupom (se usado)
+    if (calc.couponCode) {
+      const coupons = getLocalCoupons();
+      const cIdx = coupons.findIndex(c => c.code === calc.couponCode);
+      if (cIdx > -1) {
+        coupons[cIdx].usedCount = (coupons[cIdx].usedCount || 0) + 1;
+        coupons[cIdx].usedBy = coupons[cIdx].usedBy || [];
+        if (payload.customer?.email) {
+          coupons[cIdx].usedBy.push(payload.customer.email.trim().toLowerCase());
+        }
+        writeLocal(CONFIG.STORAGE_KEYS.COUPONS, coupons);
+      }
     }
+
+    // 3. Baixa automática no estoque por tamanho
+    const products = getLocalProducts();
+    let stockChanged = false;
+    for (const item of calc.verifiedItems) {
+      const p = products.find(pr => pr.id === item.id);
+      if (p && p.stockBySize && p.stockBySize[item.size] !== undefined) {
+        const prev = Number(p.stockBySize[item.size]) || 0;
+        p.stockBySize[item.size] = Math.max(0, prev - Number(item.quantity));
+        p.stock = Object.values(p.stockBySize).reduce((a, b) => a + (Number(b) || 0), 0);
+        stockChanged = true;
+        const logs = readLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, []);
+        logs.unshift({
+          id: `stk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          productId: p.id,
+          productName: p.name,
+          size: item.size,
+          type: 'saida',
+          delta: -Number(item.quantity),
+          previousQty: prev,
+          newQty: p.stockBySize[item.size],
+          reason: `Venda ${orderId}`,
+          user: 'Checkout',
+          createdAt: new Date().toISOString()
+        });
+        writeLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, logs.slice(0, 200));
+      }
+    }
+    if (stockChanged) writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, products);
+
+    // 4. Marca carrinho abandonado como recuperado
+    this.resolveAbandonedByContact(payload.customer?.email, payload.customer?.phone);
+
+    return {
+      success: true,
+      orderId,
+      paymentMethod: payload.paymentMethod,
+      isSimulated: true,
+      simulationNotice: 'Pagamento simulado — prévia',
+      total: calc.total,
+      pix: payload.paymentMethod === 'pix' ? pixPayload : null,
+      orderData
+    };
   },
 
-  // ========================================================
-  // PAINEL ADMINISTRATIVO — AUTENTICAÇÃO E CRUD
-  // ========================================================
+  // --- PEDIDOS ADMIN ---
+  async adminGetOrders() {
+    return getLocalOrders();
+  },
+
+  async adminUpdateOrderStatus(orderId, status) {
+    const orders = getLocalOrders();
+    const idx = orders.findIndex(o => o.orderId === orderId);
+    if (idx === -1) return null;
+    orders[idx].status = status;
+    orders[idx].updatedAt = new Date().toISOString();
+    writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+    recordActivity(`Alterou status do pedido para ${status.toUpperCase()}`, orderId);
+    return orders[idx];
+  },
+
+  adminUpdateOrderTracking(orderId, trackingCode) {
+    const orders = getLocalOrders();
+    const idx = orders.findIndex(o => o.orderId === orderId);
+    if (idx === -1) return null;
+    orders[idx].trackingCode = String(trackingCode || '').trim().toUpperCase();
+    orders[idx].updatedAt = new Date().toISOString();
+    writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+    recordActivity('Atualizou código de rastreio', `${orderId}: ${orders[idx].trackingCode}`);
+    return orders[idx];
+  },
+
+  adminCancelOrder(orderId, reason) {
+    const orders = getLocalOrders();
+    const idx = orders.findIndex(o => o.orderId === orderId);
+    if (idx === -1) return null;
+    orders[idx].status = 'cancelado';
+    orders[idx].cancelReason = String(reason || 'Cancelado pelo administrador').trim();
+    orders[idx].updatedAt = new Date().toISOString();
+    writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+    recordActivity('Cancelou pedido', `${orderId} (${orders[idx].cancelReason})`);
+    return orders[idx];
+  },
+
+  // --- CLIENTES ---
+  getCustomers() {
+    const orders = getLocalOrders();
+    const savedMeta = readLocal(CONFIG.STORAGE_KEYS.CUSTOMERS, {});
+    const map = new Map();
+
+    for (const o of orders) {
+      const c = o.customer || {};
+      const key = (c.email || c.phone || c.name || o.orderId).trim().toLowerCase();
+      if (!key) continue;
+      const existing = map.get(key) || {
+        key,
+        name: c.name || 'Cliente',
+        email: c.email || '',
+        phone: c.phone || '',
+        city: c.address?.city ? `${c.address.city}${c.address.state ? '/' + c.address.state : ''}` : 'Não informada',
+        ordersCount: 0,
+        totalSpent: 0,
+        lastOrderAt: o.createdAt,
+        tags: []
+      };
+      existing.ordersCount += 1;
+      if (o.status !== 'cancelado') {
+        existing.totalSpent += Number(o.pricing?.total ?? o.total ?? 0);
+      }
+      if (new Date(o.createdAt) > new Date(existing.lastOrderAt)) {
+        existing.lastOrderAt = o.createdAt;
+      }
+      map.set(key, existing);
+    }
+
+    return Array.from(map.values())
+      .map(cust => {
+        const meta = savedMeta[cust.key];
+        const autoTags = [];
+        if (cust.ordersCount === 1) autoTags.push('Primeira compra');
+        if (cust.totalSpent >= 300 || cust.ordersCount >= 2) autoTags.push('VIP');
+        return {
+          ...cust,
+          totalSpent: Number(cust.totalSpent.toFixed(2)),
+          tags: meta && Array.isArray(meta.tags) ? meta.tags : autoTags
+        };
+      })
+      .sort((a, b) => b.totalSpent - a.totalSpent);
+  },
+
+  saveCustomerTags(customerKey, tags) {
+    const savedMeta = readLocal(CONFIG.STORAGE_KEYS.CUSTOMERS, {});
+    savedMeta[customerKey] = {
+      ...(savedMeta[customerKey] || {}),
+      tags: Array.from(new Set(tags.map(t => t.trim()).filter(Boolean)))
+    };
+    writeLocal(CONFIG.STORAGE_KEYS.CUSTOMERS, savedMeta);
+    recordActivity('Atualizou etiquetas do cliente', customerKey);
+    return savedMeta[customerKey].tags;
+  },
+
+  // --- AVALIAÇÕES ---
+  getReviews({ onlyApproved = false, productId = null } = {}) {
+    let list = getLocalReviews();
+    if (onlyApproved) list = list.filter(r => r.status === 'aprovada');
+    if (productId) list = list.filter(r => r.productId === productId);
+    return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+
+  submitReview({ productId, author, rating, comment }) {
+    const list = getLocalReviews();
+    const created = {
+      id: `rev-${Date.now()}`,
+      productId,
+      author: String(author || 'Cliente').trim(),
+      rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+      comment: String(comment || '').trim(),
+      reply: '',
+      status: 'pendente',
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(created);
+    writeLocal(CONFIG.STORAGE_KEYS.REVIEWS, list);
+    return created;
+  },
+
+  moderateReview(id, status) {
+    const list = getLocalReviews();
+    const idx = list.findIndex(r => r.id === id);
+    if (idx === -1) return null;
+    list[idx].status = status; // 'aprovada' | 'oculta' | 'pendente'
+    writeLocal(CONFIG.STORAGE_KEYS.REVIEWS, list);
+    recordActivity(`Moderou avaliação (${status})`, list[idx].author);
+    return list[idx];
+  },
+
+  replyReview(id, replyText) {
+    const list = getLocalReviews();
+    const idx = list.findIndex(r => r.id === id);
+    if (idx === -1) return null;
+    list[idx].reply = String(replyText || '').trim();
+    list[idx].status = 'aprovada';
+    writeLocal(CONFIG.STORAGE_KEYS.REVIEWS, list);
+    recordActivity('Respondeu avaliação', list[idx].author);
+    return list[idx];
+  },
+
+  deleteReview(id) {
+    const list = getLocalReviews().filter(r => r.id !== id);
+    writeLocal(CONFIG.STORAGE_KEYS.REVIEWS, list);
+    recordActivity('Excluiu avaliação', id);
+    return true;
+  },
+
+  // --- PÁGINAS INSTITUCIONAIS ---
+  getPages() {
+    return getLocalPages();
+  },
+
+  getPageBySlug(slug) {
+    return getLocalPages().find(p => p.slug === slug) || getLocalPages()[0];
+  },
+
+  savePage(slug, data) {
+    const list = getLocalPages();
+    const idx = list.findIndex(p => p.slug === slug);
+    const updated = {
+      slug,
+      title: String(data.title || '').trim(),
+      seoTitle: String(data.seoTitle || '').trim(),
+      seoDescription: String(data.seoDescription || '').trim(),
+      content: String(data.content || '').trim(),
+      updatedAt: new Date().toISOString()
+    };
+    if (idx > -1) list[idx] = { ...list[idx], ...updated };
+    else list.push(updated);
+    writeLocal(CONFIG.STORAGE_KEYS.PAGES, list);
+    recordActivity('Editou página institucional', updated.title);
+    return updated;
+  },
+
+  // --- CARRINHOS ABANDONADOS ---
+  getAbandonedCarts() {
+    return getLocalAbandoned().sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  },
+
+  trackAbandonedCart({ name, phone, email, items, total }) {
+    if ((!phone && !email) || !items || !items.length) return;
+    const list = getLocalAbandoned();
+    const key = (phone || email).replace(/\D/g, '') || email.toLowerCase();
+    const idx = list.findIndex(a => ((a.phone || '').replace(/\D/g, '') === key || (a.email || '').toLowerCase() === (email || '').toLowerCase()) && !a.recovered);
+    const entry = {
+      id: idx > -1 ? list[idx].id : `ab-${Date.now()}`,
+      name: name || 'Visitante',
+      phone: phone || '',
+      email: email || '',
+      items: items.map(i => ({ name: i.name, size: i.size, quantity: i.quantity, price: i.price })),
+      total: Number(total || 0),
+      recovered: false,
+      updatedAt: new Date().toISOString()
+    };
+    if (idx > -1) list[idx] = entry;
+    else list.unshift(entry);
+    writeLocal(CONFIG.STORAGE_KEYS.ABANDONED, list.slice(0, 50));
+  },
+
+  resolveAbandonedByContact(email, phone) {
+    const list = getLocalAbandoned();
+    const phoneDigits = String(phone || '').replace(/\D/g, '');
+    const emailNorm = String(email || '').trim().toLowerCase();
+    let changed = false;
+    list.forEach(a => {
+      const aPhone = String(a.phone || '').replace(/\D/g, '');
+      const aEmail = String(a.email || '').trim().toLowerCase();
+      if ((phoneDigits && aPhone.endsWith(phoneDigits.slice(-8))) || (emailNorm && aEmail === emailNorm)) {
+        a.recovered = true;
+        changed = true;
+      }
+    });
+    if (changed) writeLocal(CONFIG.STORAGE_KEYS.ABANDONED, list);
+  },
+
+  markAbandonedRecovered(id) {
+    const list = getLocalAbandoned();
+    const idx = list.findIndex(a => a.id === id);
+    if (idx > -1) {
+      list[idx].recovered = true;
+      writeLocal(CONFIG.STORAGE_KEYS.ABANDONED, list);
+      recordActivity('Marcou carrinho como recuperado', list[idx].name);
+    }
+    return list;
+  },
+
+  // --- AUTENTICAÇÃO, MULTI-USUÁRIOS & LOG DE ATIVIDADES ---
   getAdminSession() {
     const session = readLocal(CONFIG.STORAGE_KEYS.ADMIN_SESSION, null);
     if (!session || !session.token) return null;
@@ -568,11 +1741,11 @@ export const API = {
   },
 
   adminLogout() {
+    recordActivity('Saiu do painel', '');
     localStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
   },
 
   async adminLogin(identifier, password) {
-    // 1. Tenta autenticar no backend com hash scrypt
     try {
       const resp = await fetchWithTimeout(
         `${CONFIG.API_BASE_URL}/admin/login`,
@@ -581,44 +1754,89 @@ export const API = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: identifier, password })
         },
-        2200
+        1800
       );
       const json = await resp.json();
-      if (!resp.ok) {
-        return { success: false, error: json.error || 'Usuário ou senha inválidos.' };
-      }
+      if (!resp.ok) return { success: false, error: json.error || 'Usuário ou senha inválidos.' };
       const session = { ...json, mode: 'backend' };
       writeLocal(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session);
       return { success: true, session };
     } catch {
-      // 2. Fallback seguro de prévia (compara apenas hash SHA-256 com salt; nunca senha em texto puro)
       const idNorm = String(identifier || '').trim().toLowerCase();
-      const expectedHash = localStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_HASH) || PREVIEW_DEFAULT_HASH;
-      const candidateHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${password}`);
+      const users = getLocalAdminUsers();
+      const user = users.find(
+        u => u.active !== false && (u.email.toLowerCase() === idNorm || u.username.toLowerCase() === idNorm)
+      );
+      if (!user) return { success: false, error: 'Usuário ou senha inválidos.' };
 
-      if (!PREVIEW_ADMIN_IDS.includes(idNorm) || candidateHash !== expectedHash) {
+      const candidateHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${password}`);
+      if (candidateHash !== user.passwordHash) {
         return { success: false, error: 'Usuário ou senha inválidos.' };
       }
 
       const tokenBytes = new Uint8Array(24);
-      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-        crypto.getRandomValues(tokenBytes);
-      }
-      const token = 'dex_prev_' + Array.from(tokenBytes, b => b.toString(16).padStart(2, '0')).join('');
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(tokenBytes);
+      const token = 'dex_v2_' + Array.from(tokenBytes, b => b.toString(16).padStart(2, '0')).join('');
       const session = {
         token,
         mode: 'preview_local',
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         user: {
-          username: 'admin',
-          email: 'admin@deximports.com.br',
-          name: 'Administrador DEX IMPORTS',
-          role: 'owner'
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          name: user.name,
+          role: user.role
         }
       };
       writeLocal(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session);
+      recordActivity('Entrou no painel administrativo', user.email);
       return { success: true, session };
     }
+  },
+
+  getAdminUsers() {
+    return getLocalAdminUsers().map(({ passwordHash, ...safe }) => safe);
+  },
+
+  async createAdminUser({ name, username, email, password, role }) {
+    const users = getLocalAdminUsers();
+    const uNorm = String(username || '').trim().toLowerCase();
+    const eNorm = String(email || '').trim().toLowerCase();
+    if (!name || !uNorm || !eNorm || !password || password.length < 6) {
+      throw new Error('Preencha todos os campos e defina uma senha com no mínimo 6 caracteres.');
+    }
+    if (users.some(u => u.username.toLowerCase() === uNorm || u.email.toLowerCase() === eNorm)) {
+      throw new Error('Já existe um usuário com esse login ou e-mail.');
+    }
+    const passwordHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${password}`);
+    const created = {
+      id: `usr-${Date.now()}`,
+      name: name.trim(),
+      username: uNorm,
+      email: eNorm,
+      role: role === 'owner' ? 'owner' : 'staff',
+      active: true,
+      passwordHash,
+      createdAt: new Date().toISOString()
+    };
+    users.push(created);
+    writeLocal(CONFIG.STORAGE_KEYS.ADMIN_USERS, users);
+    recordActivity(`Cadastrou usuário (${created.role === 'owner' ? 'Dono' : 'Funcionário'})`, created.email);
+    const { passwordHash: _, ...safe } = created;
+    return safe;
+  },
+
+  deleteAdminUser(id) {
+    const session = this.getAdminSession();
+    if (session?.user?.id === id) throw new Error('Você não pode excluir o usuário logado.');
+    const users = getLocalAdminUsers();
+    const owners = users.filter(u => u.role === 'owner' && u.id !== id);
+    if (owners.length === 0) throw new Error('A loja precisa ter pelo menos 1 usuário Dono.');
+    const target = users.find(u => u.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.ADMIN_USERS, users.filter(u => u.id !== id));
+    if (target) recordActivity('Removeu usuário do painel', target.email);
+    return true;
   },
 
   async adminChangePassword(currentPassword, newPassword) {
@@ -628,246 +1846,364 @@ export const API = {
     const session = this.getAdminSession();
     if (!session) throw new Error('Sessão expirada.');
 
-    if (session.mode === 'backend') {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/change-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.token}`
-        },
-        body: JSON.stringify({ currentPassword, newPassword })
-      });
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error || 'Erro ao alterar senha.');
-      return true;
-    }
+    const users = getLocalAdminUsers();
+    const idx = users.findIndex(u => u.id === session.user.id || u.email === session.user.email);
+    if (idx === -1) throw new Error('Usuário não encontrado.');
 
-    const expectedHash = localStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_HASH) || PREVIEW_DEFAULT_HASH;
     const currentHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${currentPassword}`);
-    if (currentHash !== expectedHash) {
-      throw new Error('Senha atual incorreta.');
+    if (currentHash !== users[idx].passwordHash) throw new Error('Senha atual incorreta.');
+
+    users[idx].passwordHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${newPassword}`);
+    writeLocal(CONFIG.STORAGE_KEYS.ADMIN_USERS, users);
+    if (users[idx].id === 'usr-owner-1') {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_HASH, users[idx].passwordHash);
     }
-    const nextHash = await sha256Hex(`${PREVIEW_AUTH_SALT}:${newPassword}`);
-    localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_HASH, nextHash);
+    recordActivity('Alterou a própria senha', users[idx].email);
     return true;
   },
 
+  getActivityLogs() {
+    return readLocal(CONFIG.STORAGE_KEYS.ACTIVITY_LOGS, []);
+  },
+
+  // --- PRODUTOS ADMIN CRUD + CSV ---
   async adminGetProducts() {
-    const session = this.getAdminSession();
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products`, {
-        headers: { Authorization: `Bearer ${session?.token || ''}` }
-      });
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      return { mode: 'backend', data: json.data || [] };
-    } catch {
-      return { mode: 'preview_local', data: getLocalProducts() };
-    }
+    return { mode: 'preview_local', data: getLocalProducts() };
   },
 
   async adminSaveProduct(productData, existingId = null) {
-    const session = this.getAdminSession();
-    try {
-      const url = existingId
-        ? `${CONFIG.API_BASE_URL}/admin/products/${existingId}`
-        : `${CONFIG.API_BASE_URL}/admin/products`;
-      const resp = await fetchWithTimeout(
-        url,
-        {
-          method: existingId ? 'PUT' : 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session?.token || ''}`
-          },
-          body: JSON.stringify(productData)
-        },
-        3000
-      );
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      return json.data;
-    } catch {
-      const list = getLocalProducts();
-      const price = Number(productData.price) || 0;
-      const originalPrice = productData.originalPrice ? Number(productData.originalPrice) : null;
-      const badge =
-        originalPrice && originalPrice > price
-          ? `-${Math.round(((originalPrice - price) / originalPrice) * 100)}%`
-          : (productData.badge || '');
+    const list = getLocalProducts();
+    const price = Number(productData.price) || 0;
+    const originalPrice = productData.originalPrice ? Number(productData.originalPrice) : null;
+    const badge =
+      originalPrice && originalPrice > price
+        ? `-${Math.round(((originalPrice - price) / originalPrice) * 100)}%`
+        : (productData.badge || '');
 
-      const normalized = {
-        name: String(productData.name || '').trim(),
-        description: String(productData.description || '').trim(),
-        price,
-        originalPrice: originalPrice && originalPrice > price ? originalPrice : null,
-        badge,
-        category: (productData.category || 'brasileirao').toLowerCase(),
-        league: (productData.league || productData.category || 'brasileirao').toLowerCase(),
-        tags: Array.isArray(productData.tags) && productData.tags.length
-          ? productData.tags
-          : [(productData.category || 'brasileirao').toLowerCase()],
-        tag: productData.tag || CONFIG.CATEGORIES.find(c => c.id === (productData.category || '').toLowerCase())?.label || 'DEX IMPORTS',
-        sizes: Array.isArray(productData.sizes) && productData.sizes.length ? productData.sizes : ['P', 'M', 'G', 'GG'],
-        stockBySize: productData.stockBySize || {},
-        images: Array.isArray(productData.images) && productData.images.length ? productData.images : [CONFIG.PLACEHOLDER_IMAGE],
-        featured: Boolean(productData.featured),
-        active: productData.active !== false,
-        allowsCustomization: productData.allowsCustomization !== false,
-        rating: Number(productData.rating) || 5.0,
-        reviewsCount: Number(productData.reviewsCount) || 1,
-        updatedAt: new Date().toISOString()
-      };
+    const categories = Array.isArray(productData.categories) && productData.categories.length
+      ? productData.categories.map(c => c.toLowerCase())
+      : [(productData.category || 'brasileirao').toLowerCase()];
 
-      if (existingId) {
-        const idx = list.findIndex(p => p.id === existingId);
-        if (idx > -1) {
-          list[idx] = { ...list[idx], ...normalized, id: existingId };
-          writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
-          return list[idx];
-        }
+    const primaryCat = categories[0];
+    const catMeta = getLocalCategories().find(c => c.id === primaryCat);
+    const sbs = productData.stockBySize || {};
+    const totalStock = Object.values(sbs).reduce((a, b) => a + (Number(b) || 0), 0);
+
+    const normalized = {
+      name: String(productData.name || '').trim(),
+      description: String(productData.description || '').trim(),
+      seoTitle: String(productData.seoTitle || '').trim(),
+      seoDescription: String(productData.seoDescription || '').trim(),
+      price,
+      originalPrice: originalPrice && originalPrice > price ? originalPrice : null,
+      badge,
+      category: primaryCat,
+      league: primaryCat,
+      categories,
+      tags: categories,
+      tag: productData.tag || catMeta?.label || 'DEX IMPORTS',
+      sizes: Array.isArray(productData.sizes) && productData.sizes.length ? productData.sizes : ['P', 'M', 'G', 'GG'],
+      stockBySize: sbs,
+      stock: totalStock || Number(productData.stock || 50),
+      images: Array.isArray(productData.images) && productData.images.length ? productData.images : [CONFIG.PLACEHOLDER_IMAGE],
+      featured: Boolean(productData.featured),
+      active: productData.active !== false,
+      allowsCustomization: productData.allowsCustomization !== false,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (existingId) {
+      const idx = list.findIndex(p => p.id === existingId);
+      if (idx > -1) {
+        list[idx] = { ...list[idx], ...normalized, id: existingId };
+        writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+        recordActivity('Editou produto', normalized.name);
+        return list[idx];
       }
-
-      const created = {
-        id: `manto-${Date.now()}`,
-        slug: normalized.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        team: normalized.name.toLowerCase(),
-        colors: [{ name: 'Oficial', hex: '#0a0a0a' }],
-        createdAt: new Date().toISOString(),
-        ...normalized
-      };
-      list.unshift(created);
-      writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
-      return created;
     }
+
+    const created = {
+      id: `manto-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      slug: normalized.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-'),
+      team: normalized.name.toLowerCase(),
+      colors: [{ name: 'Oficial', hex: '#0a0a0a' }],
+      rating: 5.0,
+      reviewsCount: 0,
+      featuredOrder: 1,
+      createdAt: new Date().toISOString(),
+      ...normalized
+    };
+    list.unshift(created);
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+    recordActivity('Adicionou produto', created.name);
+    return created;
   },
 
   async adminToggleProduct(id) {
-    const session = this.getAdminSession();
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products/${id}/toggle`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${session?.token || ''}` }
-      });
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      return json.data;
-    } catch {
-      const list = getLocalProducts();
-      const idx = list.findIndex(p => p.id === id);
-      if (idx === -1) return null;
-      list[idx].active = list[idx].active === false;
-      list[idx].updatedAt = new Date().toISOString();
-      writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
-      return list[idx];
-    }
+    const list = getLocalProducts();
+    const idx = list.findIndex(p => p.id === id);
+    if (idx === -1) return null;
+    list[idx].active = list[idx].active === false;
+    list[idx].updatedAt = new Date().toISOString();
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+    recordActivity(list[idx].active ? 'Mostrou produto na loja' : 'Ocultou produto da loja', list[idx].name);
+    return list[idx];
   },
 
   async adminDeleteProduct(id) {
-    const session = this.getAdminSession();
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${session?.token || ''}` }
-      });
-      if (!resp.ok) throw new Error('offline');
-      return true;
-    } catch {
-      const list = getLocalProducts().filter(p => p.id !== id);
-      writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
-      return true;
-    }
+    const list = getLocalProducts();
+    const target = list.find(p => p.id === id);
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list.filter(p => p.id !== id));
+    if (target) recordActivity('Excluiu produto', target.name);
+    return true;
   },
 
   async adminUploadImage(file) {
-    const compressedDataUrl = await compressImageFile(file, 850, 0.82);
-    const session = this.getAdminSession();
-
-    try {
-      const resp = await fetchWithTimeout(
-        `${CONFIG.API_BASE_URL}/admin/upload`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session?.token || ''}`
-          },
-          body: JSON.stringify({ dataUrl: compressedDataUrl, filename: file.name })
-        },
-        4000
-      );
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      // Backend retorna caminho /uploads/... -> monta URL completa do servidor backend
-      const origin = CONFIG.API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-      return `${origin}${json.url}`;
-    } catch {
-      return compressedDataUrl;
-    }
+    return compressImageFile(file, 850, 0.82);
   },
 
-  async adminSaveSettings(settingsData) {
-    const session = this.getAdminSession();
-    const merged = { ...getLocalSettings(), ...settingsData };
-    writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, merged);
-
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/settings`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.token || ''}`
-        },
-        body: JSON.stringify(merged)
-      });
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, json.data);
-      return json.data;
-    } catch {
-      return merged;
-    }
+  // --- EXPORTAÇÃO E IMPORTAÇÃO CSV ---
+  exportProductsCSV() {
+    const products = getLocalProducts();
+    const header = ['id', 'nome', 'preco', 'preco_antigo', 'categorias', 'tamanhos', 'destaque', 'ativo', 'descricao', 'imagem'];
+    const rows = products.map(p => [
+      p.id,
+      p.name,
+      p.price,
+      p.originalPrice || '',
+      (p.categories || [p.category]).join('|'),
+      (p.sizes || []).join('|'),
+      p.featured ? 'sim' : 'nao',
+      p.active !== false ? 'sim' : 'nao',
+      (p.description || '').replace(/\n/g, ' '),
+      p.images?.[0] || ''
+    ]);
+    return toCSV(header, rows);
   },
 
-  async adminGetOrders() {
-    const session = this.getAdminSession();
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/orders`, {
-        headers: { Authorization: `Bearer ${session?.token || ''}` }
-      });
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      return json.data || [];
-    } catch {
-      return getLocalOrders();
+  importProductsCSV(csvText) {
+    const lines = String(csvText || '').split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) throw new Error('Planilha CSV vazia ou sem linhas de produtos.');
+    const sep = lines[0].includes(';') ? ';' : ',';
+    const headers = parseCSVLine(lines[0], sep).map(h => h.trim().toLowerCase());
+    const idx = (name) => headers.indexOf(name);
+
+    let added = 0;
+    let updated = 0;
+    const list = getLocalProducts();
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i], sep);
+      const name = cols[idx('nome')] || cols[idx('name')];
+      const priceRaw = cols[idx('preco')] || cols[idx('price')];
+      const price = parseFloat(String(priceRaw || '').replace(',', '.'));
+      if (!name || isNaN(price) || price <= 0) continue;
+
+      const id = cols[idx('id')] || '';
+      const origRaw = cols[idx('preco_antigo')] || '';
+      const originalPrice = origRaw ? parseFloat(String(origRaw).replace(',', '.')) : null;
+      const catsRaw = cols[idx('categorias')] || cols[idx('categoria')] || 'brasileirao';
+      const categories = catsRaw.split('|').map(s => s.trim().toLowerCase()).filter(Boolean);
+      const sizesRaw = cols[idx('tamanhos')] || 'P|M|G|GG';
+      const sizes = sizesRaw.split('|').map(s => s.trim().toUpperCase()).filter(Boolean);
+      const featured = String(cols[idx('destaque')] || 'nao').toLowerCase().startsWith('s');
+      const active = !String(cols[idx('ativo')] || 'sim').toLowerCase().startsWith('n');
+      const description = cols[idx('descricao')] || '';
+      const image = cols[idx('imagem')] || CONFIG.PLACEHOLDER_IMAGE;
+
+      const existingIdx = id ? list.findIndex(p => p.id === id) : -1;
+      const badge = originalPrice && originalPrice > price ? `-${Math.round(((originalPrice - price) / originalPrice) * 100)}%` : '';
+      const itemObj = {
+        name: name.trim(),
+        price,
+        originalPrice: originalPrice && originalPrice > price ? originalPrice : null,
+        badge,
+        category: categories[0] || 'brasileirao',
+        league: categories[0] || 'brasileirao',
+        categories,
+        tags: categories,
+        sizes: sizes.length ? sizes : ['P', 'M', 'G', 'GG'],
+        featured,
+        active,
+        description,
+        images: [image]
+      };
+
+      if (existingIdx > -1) {
+        list[existingIdx] = { ...list[existingIdx], ...itemObj, updatedAt: new Date().toISOString() };
+        updated++;
+      } else {
+        list.unshift({
+          id: `manto-csv-${Date.now()}-${i}`,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          team: name.toLowerCase(),
+          stockBySize: {},
+          rating: 5.0,
+          reviewsCount: 0,
+          createdAt: new Date().toISOString(),
+          ...itemObj
+        });
+        added++;
+      }
     }
+
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list);
+    recordActivity('Importou produtos via CSV', `${added} novos, ${updated} atualizados`);
+    return { added, updated };
   },
 
-  async adminUpdateOrderStatus(orderId, status) {
-    const session = this.getAdminSession();
-    try {
-      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/orders/${orderId}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.token || ''}`
-        },
-        body: JSON.stringify({ status })
-      });
-      if (!resp.ok) throw new Error('offline');
-      const json = await resp.json();
-      return json.data;
-    } catch {
-      const orders = getLocalOrders();
-      const idx = orders.findIndex(o => o.orderId === orderId);
-      if (idx === -1) return null;
-      orders[idx].status = status;
-      orders[idx].updatedAt = new Date().toISOString();
-      writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
-      return orders[idx];
+  exportOrdersCSV(ordersList = null) {
+    const orders = ordersList || getLocalOrders();
+    const header = ['pedido', 'data', 'cliente', 'whatsapp', 'email', 'cidade', 'pagamento', 'cupom', 'desconto', 'frete', 'total', 'status', 'rastreio', 'itens'];
+    const rows = orders.map(o => [
+      o.orderId,
+      new Date(o.createdAt).toLocaleString('pt-BR'),
+      o.customer?.name || '',
+      o.customer?.phone || '',
+      o.customer?.email || '',
+      o.customer?.address?.city || '',
+      o.paymentMethod === 'credit_card' ? 'Cartão' : 'PIX',
+      o.couponCode || '',
+      Number((o.pricing?.discount || 0) + (o.couponDiscount || 0)).toFixed(2),
+      Number(o.pricing?.shipping || 0).toFixed(2),
+      Number(o.pricing?.total ?? o.total ?? 0).toFixed(2),
+      o.status,
+      o.trackingCode || '',
+      (o.items || []).map(it => `${it.quantity}x ${it.name} (${it.size})`).join(' | ')
+    ]);
+    return toCSV(header, rows);
+  },
+
+  exportCustomersCSV() {
+    const customers = this.getCustomers();
+    const header = ['nome', 'whatsapp', 'email', 'cidade', 'pedidos', 'total_gasto', 'etiquetas'];
+    const rows = customers.map(c => [
+      c.name,
+      c.phone,
+      c.email,
+      c.city,
+      c.ordersCount,
+      c.totalSpent.toFixed(2),
+      (c.tags || []).join(' | ')
+    ]);
+    return toCSV(header, rows);
+  },
+
+  // --- DASHBOARD / RELATÓRIOS ---
+  getDashboardMetrics() {
+    const orders = getLocalOrders().filter(o => o.status !== 'cancelado');
+    const allOrders = getLocalOrders();
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const weekAgo = now.getTime() - 7 * 24 * 3600 * 1000;
+    const monthAgo = now.getTime() - 30 * 24 * 3600 * 1000;
+
+    let salesToday = 0;
+    let salesWeek = 0;
+    let salesMonth = 0;
+    let totalAll = 0;
+
+    const productSales = new Map();
+    const dailyMap = new Map();
+
+    // Inicializa últimos 30 dias
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 24 * 3600 * 1000);
+      const key = d.toISOString().slice(0, 10);
+      dailyMap.set(key, { date: key, label: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, total: 0, count: 0 });
     }
+
+    for (const o of orders) {
+      const t = new Date(o.createdAt).getTime();
+      const total = Number(o.pricing?.total ?? o.total ?? 0);
+      totalAll += total;
+      if (t >= startOfToday) salesToday += total;
+      if (t >= weekAgo) salesWeek += total;
+      if (t >= monthAgo) salesMonth += total;
+
+      const dayKey = new Date(o.createdAt).toISOString().slice(0, 10);
+      if (dailyMap.has(dayKey)) {
+        const entry = dailyMap.get(dayKey);
+        entry.total = Number((entry.total + total).toFixed(2));
+        entry.count += 1;
+      }
+
+      for (const it of o.items || []) {
+        const prev = productSales.get(it.name) || { name: it.name, qty: 0, revenue: 0 };
+        prev.qty += Number(it.quantity || 1);
+        prev.revenue += Number(it.total || (it.price * it.quantity) || 0);
+        productSales.set(it.name, prev);
+      }
+    }
+
+    const avgTicket = orders.length ? totalAll / orders.length : 0;
+    const awaitingAction = allOrders.filter(o => o.status === 'novo' || o.status === 'pago').length;
+    const topProducts = Array.from(productSales.values()).sort((a, b) => b.qty - a.qty).slice(0, 5);
+    const lowStock = this.getLowStockItems();
+
+    return {
+      salesToday,
+      salesWeek,
+      salesMonth,
+      ordersCount: allOrders.length,
+      validOrdersCount: orders.length,
+      avgTicket,
+      awaitingAction,
+      topProducts,
+      lowStock,
+      dailySeries: Array.from(dailyMap.values())
+    };
+  },
+
+  // --- HELPER MENSAGEM WHATSAPP COM VARIÁVEIS ---
+  buildWhatsAppLink(phone, templateKey, vars = {}) {
+    const settings = getLocalSettings();
+    const digits = String(phone || settings.whatsapp || '').replace(/\D/g, '');
+    const normalizedPhone = digits.startsWith('55') ? digits : `55${digits}`;
+    let msg = settings.whatsappTemplates?.[templateKey] || 'Olá {nome}!';
+    msg = msg
+      .replace(/\{nome\}/gi, vars.nome || 'cliente')
+      .replace(/\{pedido\}/gi, vars.pedido || '')
+      .replace(/\{rastreio\}/gi, vars.rastreio || 'em breve');
+    return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(msg)}`;
   }
 };
+
+function toCSV(headers, rows) {
+  const esc = (v) => {
+    const s = String(v ?? '');
+    if (/[;"\n,]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+  return '\uFEFF' + [headers.map(esc).join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\n');
+}
+
+function parseCSVLine(line, sep = ',') {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === sep) {
+        out.push(cur);
+        cur = '';
+      } else cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
 
 function compressImageFile(file, maxSize = 850, quality = 0.82) {
   return new Promise((resolve, reject) => {

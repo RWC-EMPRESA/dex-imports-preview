@@ -1,0 +1,390 @@
+import { API, formatBRL } from '../../js/api.js';
+
+let orderSearch = '';
+let orderStatus = 'todos';
+let orderPayment = 'todos';
+let orderDate = '';
+
+// ========================================================
+// MÓDULO PEDIDOS COMPLETO
+// ========================================================
+export async function renderOrdersSection(container, ui) {
+  const orders = await API.adminGetOrders();
+
+  const filtered = orders.filter(o => {
+    if (orderStatus !== 'todos' && o.status !== orderStatus) return false;
+    if (orderPayment !== 'todos' && o.paymentMethod !== orderPayment) return false;
+    if (orderDate && new Date(o.createdAt).toISOString().slice(0, 10) !== orderDate) return false;
+    if (orderSearch) {
+      const t = orderSearch.toLowerCase();
+      return (
+        (o.orderId || '').toLowerCase().includes(t) ||
+        (o.customer?.name || '').toLowerCase().includes(t) ||
+        (o.customer?.phone || '').toLowerCase().includes(t)
+      );
+    }
+    return true;
+  });
+
+  const statusSteps = [
+    { key: 'novo', label: 'Novo' },
+    { key: 'pago', label: 'Pago' },
+    { key: 'enviado', label: 'Enviado' },
+    { key: 'entregue', label: 'Entregue' }
+  ];
+
+  container.innerHTML = `
+    <div class="section-toolbar">
+      <div class="toolbar-filters">
+        <input type="text" id="ordSearch" class="field-input" placeholder="Buscar cliente ou código..." value="${ui.esc(orderSearch)}">
+        <select id="ordStatus" class="field-input" style="max-width:160px;">
+          <option value="todos">Todos status</option>
+          <option value="novo" ${orderStatus === 'novo' ? 'selected' : ''}>Novo</option>
+          <option value="pago" ${orderStatus === 'pago' ? 'selected' : ''}>Pago</option>
+          <option value="enviado" ${orderStatus === 'enviado' ? 'selected' : ''}>Enviado</option>
+          <option value="entregue" ${orderStatus === 'entregue' ? 'selected' : ''}>Entregue</option>
+          <option value="cancelado" ${orderStatus === 'cancelado' ? 'selected' : ''}>Cancelado</option>
+        </select>
+        <select id="ordPay" class="field-input" style="max-width:160px;">
+          <option value="todos">Pagamento</option>
+          <option value="pix" ${orderPayment === 'pix' ? 'selected' : ''}>PIX</option>
+          <option value="credit_card" ${orderPayment === 'credit_card' ? 'selected' : ''}>Cartão</option>
+        </select>
+        <input type="date" id="ordDate" class="field-input" style="max-width:165px;" value="${ui.esc(orderDate)}">
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn-outline-admin" id="btnExportOrdersCsv">
+          <i class="fa-solid fa-file-csv"></i> Exportar CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="stack-list">
+      ${filtered.length
+        ? filtered
+            .map(o => {
+              const total = Number(o.pricing?.total ?? o.total ?? 0);
+              const pm = o.paymentMethod === 'credit_card' ? 'Cartão' : 'PIX';
+              const dateStr = new Date(o.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+              const waShipUrl = API.buildWhatsAppLink(o.customer?.phone, 'shipped', {
+                nome: o.customer?.name,
+                pedido: o.orderId,
+                rastreio: o.trackingCode || 'em atualização'
+              });
+
+              return `
+                <article class="row-card">
+                  <div class="row-card-head">
+                    <div>
+                      <strong style="font-family:monospace; font-size:15px;">${ui.esc(o.orderId)}</strong>
+                      <span style="font-size:11px; color:var(--muted); margin-left:6px;">${dateStr}</span>
+                      ${o.couponCode ? `<span class="pill-badge pill-cat" style="margin-left:6px;"><i class="fa-solid fa-ticket"></i> ${ui.esc(o.couponCode)}</span>` : ''}
+                      ${o.shippingMethod === 'retirada' ? '<span class="pill-badge pill-info" style="margin-left:6px;">Retirada na loja</span>' : ''}
+                    </div>
+                    <span class="pill-badge status-badge-${o.status}">${ui.esc(o.status).toUpperCase()}</span>
+                  </div>
+
+                  <div class="grid-3" style="margin-bottom:12px;">
+                    <div>
+                      <div class="stat-label">Cliente</div>
+                      <strong style="font-size:13px;">${ui.esc(o.customer?.name || '')}</strong>
+                      <div style="font-size:11px; color:var(--muted);">${ui.esc(o.customer?.phone || '')}</div>
+                    </div>
+                    <div>
+                      <div class="stat-label">Pagamento &amp; Itens</div>
+                      <div style="font-size:13px; font-weight:700;">${pm} • ${(o.items || []).reduce((a, b) => a + Number(b.quantity || 1), 0)} peça(s)</div>
+                      <div style="font-size:11px; color:var(--muted);">Rastreio: <strong>${ui.esc(o.trackingCode || 'Não informado')}</strong></div>
+                    </div>
+                    <div>
+                      <div class="stat-label">Total</div>
+                      <strong style="font-size:17px; color:var(--neon-dark);">${formatBRL(total)}</strong>
+                    </div>
+                  </div>
+
+                  ${o.cancelReason ? `<div style="background:var(--danger-soft); color:var(--danger); padding:8px 10px; border-radius:6px; font-size:12px; font-weight:700; margin-bottom:10px;">Motivo cancelamento: ${ui.esc(o.cancelReason)}</div>` : ''}
+
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--border);">
+                    <div class="status-pills-group">
+                      ${statusSteps
+                        .map(
+                          st => `
+                        <button type="button" class="status-step-btn ${o.status === st.key ? 'active' : ''}" data-st-ord="${ui.esc(o.orderId)}" data-st-val="${st.key}">${st.label}</button>
+                      `
+                        )
+                        .join('')}
+                    </div>
+
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn-outline-admin" data-detail-ord="${ui.esc(o.orderId)}">
+                        <i class="fa-solid fa-eye"></i> Detalhes / Rastreio
+                      </button>
+                      <a href="${waShipUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-admin">
+                        <i class="fa-brands fa-whatsapp"></i> Enviar Rastreio
+                      </a>
+                      <button type="button" class="btn-outline-admin" data-print-ord="${ui.esc(o.orderId)}" title="Imprimir / PDF">
+                        <i class="fa-solid fa-print"></i> PDF
+                      </button>
+                      ${o.status !== 'cancelado' ? `<button type="button" class="btn-danger-admin" data-cancel-ord="${ui.esc(o.orderId)}"><i class="fa-solid fa-ban"></i> Cancelar</button>` : ''}
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join('')
+        : '<div class="admin-card" style="text-align:center;"><p style="color:var(--muted);">Nenhum pedido encontrado nos filtros atuais.</p></div>'}
+    </div>
+  `;
+
+  container.querySelector('#ordSearch')?.addEventListener('input', (e) => { orderSearch = e.target.value; renderOrdersSection(container, ui); });
+  container.querySelector('#ordStatus')?.addEventListener('change', (e) => { orderStatus = e.target.value; renderOrdersSection(container, ui); });
+  container.querySelector('#ordPay')?.addEventListener('change', (e) => { orderPayment = e.target.value; renderOrdersSection(container, ui); });
+  container.querySelector('#ordDate')?.addEventListener('change', (e) => { orderDate = e.target.value; renderOrdersSection(container, ui); });
+
+  container.querySelector('#btnExportOrdersCsv')?.addEventListener('click', () => {
+    ui.downloadFile(`dex-imports-pedidos-${new Date().toISOString().slice(0, 10)}.csv`, API.exportOrdersCSV(filtered));
+    ui.toast('Lista de pedidos exportada em CSV!');
+  });
+
+  container.querySelectorAll('[data-st-ord]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      await API.adminUpdateOrderStatus(btn.getAttribute('data-st-ord'), btn.getAttribute('data-st-val'));
+      ui.toast('Status do pedido atualizado!');
+      renderOrdersSection(container, ui);
+      ui.refreshBadges();
+    });
+  });
+
+  container.querySelectorAll('[data-detail-ord]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ord = orders.find(o => o.orderId === btn.getAttribute('data-detail-ord'));
+      if (ord) openOrderDetailModal(ord, container, ui);
+    });
+  });
+
+  container.querySelectorAll('[data-print-ord]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ord = orders.find(o => o.orderId === btn.getAttribute('data-print-ord'));
+      if (ord) printOrderReceipt(ord);
+    });
+  });
+
+  container.querySelectorAll('[data-cancel-ord]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-cancel-ord');
+      const reason = prompt(`Informe o motivo do cancelamento do pedido ${id}:`);
+      if (reason === null) return;
+      API.adminCancelOrder(id, reason || 'Cancelado pelo administrador');
+      ui.toast(`Pedido ${id} cancelado.`);
+      renderOrdersSection(container, ui);
+      ui.refreshBadges();
+    });
+  });
+}
+
+function openOrderDetailModal(o, parentContainer, ui) {
+  const addr = o.customer?.address || {};
+  const waConfirm = API.buildWhatsAppLink(o.customer?.phone, 'confirmed', { nome: o.customer?.name, pedido: o.orderId });
+  const html = `
+    <div class="stack-list">
+      <div class="grid-2">
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; font-size:13px;">
+          <div class="stat-label" style="margin-bottom:4px;">Dados do Cliente</div>
+          <strong>${ui.esc(o.customer?.name)}</strong><br>
+          ${ui.esc(o.customer?.email || '')}<br>
+          ${ui.esc(o.customer?.phone || '')}<br>
+          CPF: ${ui.esc(o.customer?.cpf || 'Não informado')}
+        </div>
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; font-size:13px;">
+          <div class="stat-label" style="margin-bottom:4px;">Entrega (${o.shippingMethod === 'retirada' ? 'Retirada no local' : 'Envio'})</div>
+          ${ui.esc(addr.street || '')}, ${ui.esc(addr.number || '')} ${ui.esc(addr.complement || '')}<br>
+          ${ui.esc(addr.neighborhood || '')} — ${ui.esc(addr.city || '')}/${ui.esc(addr.state || '')}<br>
+          CEP: ${ui.esc(addr.cep || '-')}
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div class="stat-label" style="margin-bottom:8px;">Itens do Pedido</div>
+        ${(o.items || [])
+          .map(
+            it => `
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid #f1f5f9;">
+            <span><strong>${it.quantity}x</strong> ${ui.esc(it.name)} (Tam. ${ui.esc(it.size)})</span>
+            <strong>${formatBRL((it.price || 0) * (it.quantity || 1))}</strong>
+          </div>
+        `
+          )
+          .join('')}
+        <div style="margin-top:10px; font-size:13px; display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><span>${formatBRL(o.pricing?.subtotal)}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>Frete:</span><span>${o.pricing?.shipping === 0 ? 'GRÁTIS' : formatBRL(o.pricing?.shipping)}</span></div>
+          ${o.couponCode ? `<div style="display:flex; justify-content:space-between; color:#059669;"><span>Cupom (${ui.esc(o.couponCode)}):</span><span>- ${formatBRL(o.couponDiscount || 0)}</span></div>` : ''}
+          ${o.pricing?.discount > 0 ? `<div style="display:flex; justify-content:space-between; color:#059669;"><span>Desconto PIX:</span><span>- ${formatBRL(o.pricing?.discount)}</span></div>` : ''}
+          <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:900; padding-top:6px; border-top:1px solid var(--border);"><span>Total:</span><span>${formatBRL(o.pricing?.total ?? o.total)}</span></div>
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-bottom:0;">
+        <label>Código de Rastreio (Correios / Transportadora)</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="modalTrackingInput" class="field-input" style="flex:1;" placeholder="Ex: BR123456789BR" value="${ui.esc(o.trackingCode || '')}">
+          <button type="button" class="btn-neon-admin" id="btnSaveTracking">Salvar Rastreio</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a id="btnSendTrackingWa" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa-admin" style="flex:1;">
+          <i class="fa-brands fa-whatsapp"></i> Enviar Rastreio no WhatsApp
+        </a>
+        <a href="${waConfirm}" target="_blank" rel="noopener noreferrer" class="btn-outline-admin">
+          <i class="fa-brands fa-whatsapp"></i> Msg Pedido Confirmado
+        </a>
+        <button type="button" class="btn-outline-admin" id="btnModalPrintOrd"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
+      </div>
+    </div>
+  `;
+
+  ui.openModal(`Pedido ${o.orderId}`, html, (body) => {
+    const updateWaHref = (code) => {
+      body.querySelector('#btnSendTrackingWa').href = API.buildWhatsAppLink(o.customer?.phone, 'shipped', {
+        nome: o.customer?.name,
+        pedido: o.orderId,
+        rastreio: code || 'em breve'
+      });
+    };
+    updateWaHref(o.trackingCode);
+
+    body.querySelector('#btnSaveTracking')?.addEventListener('click', () => {
+      const code = body.querySelector('#modalTrackingInput').value.trim();
+      API.adminUpdateOrderTracking(o.orderId, code);
+      updateWaHref(code);
+      ui.toast('Código de rastreio salvo!');
+      renderOrdersSection(parentContainer, ui);
+    });
+
+    body.querySelector('#btnModalPrintOrd')?.addEventListener('click', () => printOrderReceipt(o));
+  });
+}
+
+function printOrderReceipt(o) {
+  const addr = o.customer?.address || {};
+  const win = window.open('', '_blank', 'width=760,height=900');
+  if (!win) return alert('Permita pop-ups para imprimir/salvar PDF do pedido.');
+  win.document.write(`
+    <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Pedido ${o.orderId} - DEX IMPORTS</title>
+    <style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}.tot{text-align:right;font-size:18px;font-weight:bold}</style>
+    </head><body>
+    <h1>DEX IMPORTS — Comprovante de Pedido</h1>
+    <p><strong>Pedido:</strong> ${o.orderId} | <strong>Data:</strong> ${new Date(o.createdAt).toLocaleString('pt-BR')} | <strong>Status:</strong> ${o.status.toUpperCase()}</p>
+    <p><strong>Cliente:</strong> ${o.customer?.name || ''} | <strong>WhatsApp:</strong> ${o.customer?.phone || ''} | <strong>E-mail:</strong> ${o.customer?.email || ''}</p>
+    <p><strong>Endereço:</strong> ${addr.street || ''}, ${addr.number || ''} - ${addr.neighborhood || ''} - ${addr.city || ''}/${addr.state || ''} (CEP ${addr.cep || '-'})</p>
+    ${o.trackingCode ? `<p><strong>Rastreio:</strong> ${o.trackingCode}</p>` : ''}
+    <table><thead><tr><th>Produto</th><th>Tam.</th><th>Qtd</th><th>Valor</th></tr></thead><tbody>
+    ${(o.items || []).map(it => `<tr><td>${it.name}</td><td>${it.size}</td><td>${it.quantity}</td><td>${formatBRL((it.price || 0) * (it.quantity || 1))}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="tot">Total: ${formatBRL(o.pricing?.total ?? o.total)}</p>
+    <script>window.onload=()=>window.print();</script>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+// ========================================================
+// MÓDULO CLIENTES (BUSCA, ETIQUETAS EDITÁVEIS E CSV)
+// ========================================================
+let customerSearch = '';
+
+export function renderCustomersSection(container, ui) {
+  const customers = API.getCustomers();
+  const filtered = customers.filter(c => {
+    if (!customerSearch) return true;
+    const t = customerSearch.toLowerCase();
+    return (
+      c.name.toLowerCase().includes(t) ||
+      c.phone.toLowerCase().includes(t) ||
+      c.email.toLowerCase().includes(t) ||
+      c.city.toLowerCase().includes(t)
+    );
+  });
+
+  container.innerHTML = `
+    <div class="section-toolbar">
+      <div class="toolbar-filters">
+        <input type="text" id="custSearch" class="field-input" placeholder="Buscar por nome, telefone ou cidade..." value="${ui.esc(customerSearch)}">
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn-outline-admin" id="btnExportCustCsv">
+          <i class="fa-solid fa-file-csv"></i> Exportar Clientes (CSV)
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="table-scroll">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>WhatsApp / E-mail</th>
+              <th>Cidade</th>
+              <th>Pedidos</th>
+              <th>Total Gasto</th>
+              <th>Etiquetas</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length
+              ? filtered
+                  .map(
+                    c => `
+                <tr>
+                  <td><strong>${ui.esc(c.name)}</strong></td>
+                  <td>
+                    <div>${ui.esc(c.phone || '-')}</div>
+                    <div style="font-size:11px; color:var(--muted);">${ui.esc(c.email)}</div>
+                  </td>
+                  <td>${ui.esc(c.city)}</td>
+                  <td><strong>${c.ordersCount}</strong></td>
+                  <td><strong style="color:var(--neon-dark);">${formatBRL(c.totalSpent)}</strong></td>
+                  <td>
+                    ${(c.tags || []).map(tag => `<span class="pill-badge ${tag.toLowerCase() === 'vip' ? 'pill-featured' : 'pill-info'}" style="margin:2px;">${ui.esc(tag)}</span>`).join('')}
+                  </td>
+                  <td>
+                    <button type="button" class="btn-outline-admin" data-edit-tags="${ui.esc(c.key)}">
+                      <i class="fa-solid fa-tags"></i> Etiquetas
+                    </button>
+                  </td>
+                </tr>
+              `
+                  )
+                  .join('')
+              : '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Nenhum cliente encontrado.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  container.querySelector('#custSearch')?.addEventListener('input', (e) => {
+    customerSearch = e.target.value;
+    renderCustomersSection(container, ui);
+  });
+
+  container.querySelector('#btnExportCustCsv')?.addEventListener('click', () => {
+    ui.downloadFile(`dex-imports-clientes-${new Date().toISOString().slice(0, 10)}.csv`, API.exportCustomersCSV());
+    ui.toast('Clientes exportados em CSV!');
+  });
+
+  container.querySelectorAll('[data-edit-tags]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-edit-tags');
+      const cust = customers.find(c => c.key === key);
+      const current = (cust?.tags || []).join(', ');
+      const next = prompt(`Etiquetas para ${cust?.name || 'cliente'} (separe por vírgula, ex: VIP, Primeira compra, Atacado):`, current);
+      if (next === null) return;
+      API.saveCustomerTags(key, next.split(','));
+      ui.toast('Etiquetas atualizadas!');
+      renderCustomersSection(container, ui);
+    });
+  });
+}

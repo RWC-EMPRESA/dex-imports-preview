@@ -92,8 +92,8 @@
 
   <main class="container">
 
-    <!-- Hero Banner Esportivo DEX IMPORTS -->
-    <section class="hero-sports-banner">
+    <!-- Hero Banner Esportivo DEX IMPORTS (gerenciado pelo painel admin) -->
+    <section class="hero-sports-banner" id="heroBannerSection">
       <div class="hero-sports-content">
         <div class="hero-sports-badge">
           <i class="fa-solid fa-fire"></i> <span id="heroBadgeText">DEX IMPORTS • MANTOS IMPORTADOS 1:1</span>
@@ -105,11 +105,12 @@
         <p class="hero-sports-subtitle" id="heroSubtitleText">
           As melhores camisas de time tailandesas 1:1 com qualidade premium, descontos no PIX e personalização com nome e número oficial.
         </p>
-        <a href="#lancamentos" class="btn-sports-cta">
+        <a href="#lancamentos" class="btn-sports-cta" id="heroCtaBtn">
           <i class="fa-solid fa-cart-shopping"></i> Garanta Já o Seu!
         </a>
+        <div class="hero-banner-dots" id="heroBannerDots" style="display: none;"></div>
       </div>
-      <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop&q=80" alt="Estádio e Mantos DEX IMPORTS" class="hero-bg-visual" onerror="this.src='assets/dex-placeholder.svg'" />
+      <img id="heroBgVisual" src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop&q=80" alt="Estádio e Mantos DEX IMPORTS" class="hero-bg-visual" onerror="this.src='assets/dex-placeholder.svg'" />
     </section>
 
     <!-- Barra de Benefícios e Confiança -->
@@ -118,14 +119,14 @@
         <i class="fa-solid fa-truck-fast"></i>
         <div>
           <h4>Envio Para Todo o Brasil</h4>
-          <p>Com código de rastreamento</p>
+          <p id="benefitShippingSub">Com código de rastreamento</p>
         </div>
       </div>
       <div class="benefit-card">
         <i class="fa-solid fa-credit-card"></i>
         <div>
-          <h4>Parcele em até 12x</h4>
-          <p>Ou 6x sem juros no cartão</p>
+          <h4 id="benefitInstallmentTitle">Parcele em até 12x</h4>
+          <p id="benefitInstallmentSub">Ou 6x sem juros no cartão</p>
         </div>
       </div>
       <div class="benefit-card">
@@ -164,15 +165,8 @@
       </div>
 
       <!-- Barra de Filtros por Campeonato / Coleção -->
-      <div class="league-filters-row" role="tablist" aria-label="Filtrar por campeonato">
+      <div class="league-filters-row" id="leagueFiltersRow" role="tablist" aria-label="Filtrar por campeonato">
         <button type="button" class="league-filter-pill active" data-filter="todos">Todos</button>
-        <button type="button" class="league-filter-pill" data-filter="brasileirao">Brasileirão</button>
-        <button type="button" class="league-filter-pill" data-filter="premier">Premier League</button>
-        <button type="button" class="league-filter-pill" data-filter="laliga">La Liga</button>
-        <button type="button" class="league-filter-pill" data-filter="champions">Champions League</button>
-        <button type="button" class="league-filter-pill" data-filter="selecoes">Seleções</button>
-        <button type="button" class="league-filter-pill" data-filter="pronta-entrega">Pronta Entrega</button>
-        <button type="button" class="league-filter-pill" data-filter="retro">Retrô</button>
       </div>
 
       <!-- Banner de Filtro Ativo -->
@@ -237,43 +231,7 @@
         </div>
       </div>
 
-      <div class="category-banners-track">
-        <div class="category-banner-card">
-          <img src="assets/jerseys/flamengo-home.jpg" alt="Pronta Entrega" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="category-banner-content">
-            <h3 class="category-banner-title">Pronta Entrega</h3>
-            <a href="#lancamentos" data-filter-trigger="pronta-entrega" class="btn-banner-link">Ver Coleção →</a>
-          </div>
-        </div>
-
-        <div class="category-banner-card">
-          <img src="assets/jerseys/retro-classic.jpg" alt="Mantos Retrô" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="category-banner-content">
-            <h3 class="category-banner-title">Mantos Retrô</h3>
-            <a href="#lancamentos" data-filter-trigger="retro" class="btn-banner-link">Ver Coleção →</a>
-          </div>
-        </div>
-
-        <div class="category-banner-card">
-          <img src="assets/jerseys/brasil-home.jpg" alt="Seleções Mundiais" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="category-banner-content">
-            <h3 class="category-banner-title">Seleções Mundiais</h3>
-            <a href="#lancamentos" data-filter-trigger="selecoes" class="btn-banner-link">Ver Coleção →</a>
-          </div>
-        </div>
-
-        <div class="category-banner-card">
-          <img src="assets/jerseys/real-madrid-home.jpg" alt="Champions League" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="category-banner-content">
-            <h3 class="category-banner-title">Clubes Europeus</h3>
-            <a href="#lancamentos" data-filter-trigger="champions" class="btn-banner-link">Ver Coleção →</a>
-          </div>
-        </div>
-      </div>
+      <div class="category-banners-track" id="categoryBannersTrack"></div>
     </section>
 
     <!-- ========================================================
@@ -287,43 +245,7 @@
         </div>
       </div>
 
-      <div class="leagues-banners-grid">
-        <div class="league-card">
-          <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80" alt="Brasileirão Série A" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="league-card-content">
-            <h3 class="league-title">Brasileirão Série A</h3>
-            <a href="#lancamentos" data-filter-trigger="brasileirao" class="btn-league-link">Ver o Manto →</a>
-          </div>
-        </div>
-
-        <div class="league-card">
-          <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=600&auto=format&fit=crop&q=80" alt="Premier League" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="league-card-content">
-            <h3 class="league-title">Premier League</h3>
-            <a href="#lancamentos" data-filter-trigger="premier" class="btn-league-link">Ver o Manto →</a>
-          </div>
-        </div>
-
-        <div class="league-card">
-          <img src="https://images.unsplash.com/photo-1577223625816-7546f13df25d?w=600&auto=format&fit=crop&q=80" alt="La Liga Espanhola" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="league-card-content">
-            <h3 class="league-title">La Liga Espanhola</h3>
-            <a href="#lancamentos" data-filter-trigger="laliga" class="btn-league-link">Ver o Manto →</a>
-          </div>
-        </div>
-
-        <div class="league-card">
-          <img src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=600&auto=format&fit=crop&q=80" alt="Champions League" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
-          <div class="category-banner-overlay"></div>
-          <div class="league-card-content">
-            <h3 class="league-title">Champions League</h3>
-            <a href="#lancamentos" data-filter-trigger="champions" class="btn-league-link">Ver o Manto →</a>
-          </div>
-        </div>
-      </div>
+      <div class="leagues-banners-grid" id="leaguesBannersGrid"></div>
     </section>
 
   </main>
@@ -342,13 +264,12 @@
       </div>
 
       <div class="footer-col">
-        <h4>Campeonatos</h4>
+        <h4>Institucional</h4>
         <ul class="footer-links">
-          <li><a href="#lancamentos" data-filter-trigger="brasileirao">Brasileirão Série A</a></li>
-          <li><a href="#lancamentos" data-filter-trigger="premier">Premier League</a></li>
-          <li><a href="#lancamentos" data-filter-trigger="laliga">La Liga Espanhola</a></li>
-          <li><a href="#lancamentos" data-filter-trigger="selecoes">Seleções Mundiais</a></li>
-          <li><a href="#lancamentos" data-filter-trigger="retro">Mantos Retrô</a></li>
+          <li><a href="pagina.html?slug=sobre">Sobre a DEX IMPORTS</a></li>
+          <li><a href="pagina.html?slug=trocas">Trocas e Devoluções</a></li>
+          <li><a href="pagina.html?slug=faq">Perguntas Frequentes</a></li>
+          <li><a href="pagina.html?slug=privacidade">Política de Privacidade</a></li>
         </ul>
       </div>
 

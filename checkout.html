@@ -13,7 +13,6 @@
 </head>
 <body style="background-color: var(--bg-subtle);">
 
-  <!-- Header Checkout DEX IMPORTS -->
   <header class="checkout-header">
     <div class="container checkout-header-inner">
       <a href="index.html" class="brand-logo-sports">
@@ -31,7 +30,6 @@
     </div>
   </header>
 
-  <!-- Aviso Claro de Prévia Simulada -->
   <div class="preview-sim-banner">
     <div class="container preview-sim-banner-inner">
       <i class="fa-solid fa-circle-info"></i>
@@ -48,10 +46,9 @@
 
     <div class="checkout-grid-layout">
 
-      <!-- Coluna da Esquerda: Formulário em Etapas -->
       <form id="checkoutForm">
 
-        <!-- Etapa 1: Identificação -->
+        <!-- Etapa 1: Dados Pessoais -->
         <div class="checkout-card">
           <div class="checkout-card-header">
             <span class="step-num">1</span>
@@ -79,43 +76,74 @@
           </div>
         </div>
 
-        <!-- Etapa 2: Endereço -->
+        <!-- Etapa 2: Entrega ou Retirada -->
         <div class="checkout-card">
           <div class="checkout-card-header">
             <span class="step-num">2</span>
-            <h3>Endereço de Entrega</h3>
+            <h3>Entrega &amp; Endereço</h3>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="customerCep">CEP *</label>
-              <input type="text" id="customerCep" class="form-control" placeholder="00000-000" maxlength="9" required>
+
+          <p id="shippingCarrierInfo" style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;"></p>
+
+          <div class="payment-methods-grid" style="margin-bottom: 16px;">
+            <div class="shipping-option-card payment-option-card selected" data-shipping="entrega">
+              <div class="payment-option-header">
+                <input type="radio" name="shippingMethod" value="entrega" checked>
+                <i class="fa-solid fa-truck-fast" style="color: #059669;"></i>
+                <span>Receber em Casa</span>
+              </div>
+              <p class="payment-desc">Envio rastreado pelos Correios/Transportadora.</p>
             </div>
-            <div class="form-group">
-              <label for="customerStreet">Rua / Avenida *</label>
-              <input type="text" id="customerStreet" class="form-control" placeholder="Nome da rua" required>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="customerNumber">Número *</label>
-              <input type="text" id="customerNumber" class="form-control" placeholder="123" required>
-            </div>
-            <div class="form-group">
-              <label for="customerComplement">Complemento</label>
-              <input type="text" id="customerComplement" class="form-control" placeholder="Apto 42, Bloco B">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="customerNeighborhood">Bairro *</label>
-              <input type="text" id="customerNeighborhood" class="form-control" placeholder="Bairro" required>
-            </div>
-            <div class="form-group">
-              <label for="customerCity">Cidade *</label>
-              <input type="text" id="customerCity" class="form-control" placeholder="São Paulo" required>
+
+            <div class="shipping-option-card payment-option-card" id="pickupOptionCard" data-shipping="retirada">
+              <div class="payment-option-header">
+                <input type="radio" name="shippingMethod" value="retirada">
+                <i class="fa-solid fa-store" style="color: #059669;"></i>
+                <span>Retirada no Local</span>
+              </div>
+              <span class="discount-tag">Frete Grátis</span>
+              <p class="payment-desc">Retire diretamente na loja física.</p>
             </div>
           </div>
-          <input type="hidden" id="customerState">
+
+          <div id="pickupAddressBox" class="payment-info-box" style="display: none;">
+            <div class="payment-info-title"><i class="fa-solid fa-location-dot"></i> <strong>Ponto de Retirada DEX IMPORTS</strong></div>
+            <p id="pickupInfoDetails" class="payment-info-text"></p>
+          </div>
+
+          <div id="deliveryAddressFields">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="customerCep">CEP *</label>
+                <input type="text" id="customerCep" class="form-control" placeholder="00000-000" maxlength="9" required>
+              </div>
+              <div class="form-group">
+                <label for="customerStreet">Rua / Avenida *</label>
+                <input type="text" id="customerStreet" class="form-control" placeholder="Nome da rua" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="customerNumber">Número *</label>
+                <input type="text" id="customerNumber" class="form-control" placeholder="123" required>
+              </div>
+              <div class="form-group">
+                <label for="customerComplement">Complemento</label>
+                <input type="text" id="customerComplement" class="form-control" placeholder="Apto 42, Bloco B">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="customerNeighborhood">Bairro *</label>
+                <input type="text" id="customerNeighborhood" class="form-control" placeholder="Bairro" required>
+              </div>
+              <div class="form-group">
+                <label for="customerCity">Cidade *</label>
+                <input type="text" id="customerCity" class="form-control" placeholder="São Paulo" required>
+              </div>
+            </div>
+            <input type="hidden" id="customerState">
+          </div>
         </div>
 
         <!-- Etapa 3: Forma de Pagamento -->
@@ -133,7 +161,7 @@
                 <i class="fa-brands fa-pix pix-green"></i>
                 <span>PIX Instantâneo</span>
               </div>
-              <span class="discount-tag">5% de Desconto Imediato</span>
+              <span class="discount-tag" id="pixDiscountTagLabel">5% de Desconto Imediato</span>
               <p class="payment-desc">Aprovação rápida. QR Code exibido ao finalizar.</p>
             </div>
 
@@ -143,7 +171,7 @@
                 <i class="fa-solid fa-credit-card"></i>
                 <span>Cartão de Crédito</span>
               </div>
-              <p class="payment-desc">Parcele em até 6x sem juros ou até 12x.</p>
+              <p class="payment-desc" id="cardMethodDesc">Parcele em até 6x sem juros ou até 12x.</p>
             </div>
           </div>
 
@@ -153,7 +181,7 @@
               <strong>PIX DEX IMPORTS (Simulação da prévia)</strong>
             </div>
             <p class="payment-info-text">
-              Ao clicar em "Concluir Pedido", será exibido um QR Code PIX de demonstração em nome de <strong>DEX IMPORTS</strong> para você testar o fluxo completo sem nenhuma cobrança real.
+              Ao clicar em "Concluir Pedido", será exibido um QR Code PIX de demonstração em nome de <strong data-store-name>DEX IMPORTS</strong> para você testar sem nenhuma cobrança real.
             </p>
           </div>
 
@@ -182,13 +210,7 @@
               </div>
               <div class="form-group">
                 <label>Parcelas</label>
-                <select class="form-control">
-                  <option value="1">1x sem juros</option>
-                  <option value="2">2x sem juros</option>
-                  <option value="3">3x sem juros</option>
-                  <option value="6">6x sem juros</option>
-                  <option value="12">12x com acréscimo</option>
-                </select>
+                <select class="form-control" id="cardInstallmentsSelect"></select>
               </div>
             </div>
           </div>
@@ -199,12 +221,29 @@
         </div>
       </form>
 
-      <!-- Coluna da Direita: Resumo do Pedido -->
+      <!-- Coluna da Direita: Resumo + Cupom -->
       <aside>
         <div class="order-summary-box">
           <h3 class="summary-title">Resumo da Sacola</h3>
 
           <div class="summary-items-list" id="checkoutSummaryItems"></div>
+
+          <div class="summary-divider"></div>
+
+          <!-- Campo de Cupom de Desconto -->
+          <div class="coupon-box-checkout">
+            <label for="couponCodeInput" style="display:block; font-size:12px; font-weight:800; margin-bottom:6px;">
+              <i class="fa-solid fa-ticket" style="color: var(--color-neon-hover);"></i> Cupom de Desconto
+            </label>
+            <div class="coupon-input-row">
+              <input type="text" id="couponCodeInput" class="form-control" placeholder="Ex: BEMVINDO10 ou FRETEGRATIS" style="text-transform: uppercase;">
+              <button type="button" id="btnApplyCoupon" class="btn-apply-coupon">Aplicar</button>
+            </div>
+            <div id="couponFeedbackMsg" class="coupon-feedback" style="display:none;"></div>
+            <button type="button" id="btnRemoveCoupon" class="btn-remove-coupon" style="display:none;">
+              <i class="fa-solid fa-xmark"></i> Remover cupom
+            </button>
+          </div>
 
           <div class="summary-divider"></div>
 
@@ -218,8 +257,13 @@
             <span id="summaryShipping">Calculando...</span>
           </div>
 
+          <div class="summary-line discount" id="summaryCouponRow" style="display: none;">
+            <span id="summaryCouponLabel">Cupom</span>
+            <span id="summaryCouponValue">- R$ 0,00</span>
+          </div>
+
           <div class="summary-line discount" id="summaryDiscountRow" style="display: none;">
-            <span>Desconto PIX (5%)</span>
+            <span id="summaryPixLabel">Desconto PIX (5%)</span>
             <span id="summaryDiscount">- R$ 0,00</span>
           </div>
 

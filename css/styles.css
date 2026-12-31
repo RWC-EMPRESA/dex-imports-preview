@@ -2433,3 +2433,180 @@ a {
     left: 14px;
   }
 }
+
+
+/* ========================================================
+   V2 — BANNERS DOTS, ESTOQUE ESGOTADO, AVALIAÇÕES & CUPOM
+   ======================================================== */
+.hero-banner-dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.hero-dot {
+  width: 28px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.hero-dot.active {
+  background: var(--color-neon);
+  width: 40px;
+}
+
+.jersey-soldout-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 4px;
+  z-index: 3;
+}
+
+.jersey-card.is-sold-out .jersey-img {
+  filter: grayscale(40%);
+  opacity: 0.78;
+}
+
+.size-btn-mini.out-of-stock,
+.size-btn-mini:disabled {
+  opacity: 0.4;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background: #f1f5f9;
+}
+
+.btn-buy-jersey:disabled {
+  background: #94a3b8;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+/* Avaliações no Modal de Produto */
+.product-reviews-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.product-reviews-section h4 {
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.reviews-list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.review-item-card {
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.review-item-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.review-owner-reply {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #ecfdf5;
+  border-left: 3px solid var(--color-neon-hover);
+  border-radius: 4px;
+  font-size: 11px;
+  color: #065f46;
+}
+
+.review-submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Cupom no Checkout */
+.coupon-box-checkout {
+  margin: 4px 0;
+}
+
+.coupon-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.coupon-input-row .form-control {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+
+.btn-apply-coupon {
+  background: #000;
+  color: var(--color-neon);
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.btn-apply-coupon:hover {
+  background: var(--color-neon);
+  color: #000;
+}
+
+.coupon-feedback {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+
+.coupon-feedback.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.coupon-feedback.error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.btn-remove-coupon {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 600px) {
+  .review-form-row {
+    grid-template-columns: 1fr;
+  }
+}

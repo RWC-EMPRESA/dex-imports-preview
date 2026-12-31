@@ -1,82 +1,43 @@
 import { CONFIG } from './config.js';
-import { API, resolveAssetPath } from './api.js';
+import { API, resolveAssetPath, isProductOutOfStock } from './api.js';
 import { cart } from './cart.js';
 
-// Escudos das ligas para a seção "Compre por Time"
-const TEAMS_BY_LEAGUE = {
-  selecoes: [
-    { name: 'Brasil', query: 'brasil', shield: 'https://upload.wikimedia.org/wikipedia/commons/9/99/Brazilian_Football_Confederation_logo.svg' },
-    { name: 'Argentina', query: 'argentina', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/1a/Flag_of_Argentina.svg' },
-    { name: 'França', query: 'franca', shield: 'https://upload.wikimedia.org/wikipedia/en/c/c3/Flag_of_France.svg' },
-    { name: 'Alemanha', query: 'alemanha', shield: 'https://upload.wikimedia.org/wikipedia/en/b/ba/Flag_of_Germany.svg' },
-    { name: 'Portugal', query: 'portugal', shield: 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_Portugal.svg' },
-    { name: 'Itália', query: 'italia', shield: 'https://upload.wikimedia.org/wikipedia/en/0/03/Flag_of_Italy.svg' },
-    { name: 'Espanha', query: 'espanha', shield: 'https://upload.wikimedia.org/wikipedia/en/9/9a/Flag_of_Spain.svg' },
-    { name: 'Inglaterra', query: 'inglaterra', shield: 'https://upload.wikimedia.org/wikipedia/en/b/be/Flag_of_England.svg' }
-  ],
-  brasileirao: [
-    { name: 'Flamengo', query: 'flamengo', shield: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/Flamengo_braz_logo.svg' },
-    { name: 'Palmeiras', query: 'palmeiras', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/10/Palmeiras_logo.svg' },
-    { name: 'Corinthians', query: 'corinthians', shield: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/SC_Corinthians_Paulista.svg' },
-    { name: 'Vasco', query: 'vasco', shield: 'https://upload.wikimedia.org/wikipedia/commons/4/43/CRVascodaGama.svg' },
-    { name: 'São Paulo', query: 'sao paulo', shield: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Brasao_do_Sao_Paulo_Futebol_Clube.svg' },
-    { name: 'Santos', query: 'santos', shield: 'https://upload.wikimedia.org/wikipedia/commons/3/35/Santos_logo.svg' },
-    { name: 'Grêmio', query: 'gremio', shield: 'https://upload.wikimedia.org/wikipedia/commons/9/91/Gremio-logo.svg' },
-    { name: 'Botafogo', query: 'botafogo', shield: 'https://upload.wikimedia.org/wikipedia/commons/c/cb/Escudo_Botafogo.svg' }
-  ],
-  premier: [
-    { name: 'Man. City', query: 'manchester city', shield: 'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg' },
-    { name: 'Real Madrid', query: 'real madrid', shield: 'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg' },
-    { name: 'Arsenal', query: 'arsenal', shield: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg' },
-    { name: 'Liverpool', query: 'liverpool', shield: 'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg' },
-    { name: 'Barcelona', query: 'barcelona', shield: 'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg' },
-    { name: 'PSG', query: 'psg', shield: 'https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg' },
-    { name: 'Bayern', query: 'bayern', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg' }
-  ]
-};
-
-const FILTER_LABELS = {
-  todos: 'Todos os Mantos',
-  brasileirao: 'Brasileirão Série A',
-  premier: 'Premier League',
-  laliga: 'La Liga Espanhola',
-  champions: 'Champions League',
-  selecoes: 'Seleções Mundiais',
-  retro: 'Mantos Retrô',
-  'pronta-entrega': 'Pronta Entrega',
-  destaques: 'Destaques da Semana'
-};
-
 let allProducts = [];
+let allCategories = [];
+let allTeams = [];
+let activeBanners = [];
+let currentBannerIdx = 0;
 let activeCategory = 'todos';
 let activeTeamFilter = '';
 let activeSearch = '';
+let activeTeamLeagueTab = 'selecoes';
 let storeSettings = { ...CONFIG.DEFAULT_SETTINGS };
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await loadStoreSettings();
-  await loadCatalog();
-  cart.renderDrawer();
-  renderTeamsShields('selecoes');
+  await refreshStorefront();
   initUIEvents();
   initCarouselTouchDrag();
 
-  // Sincronização em tempo real se o painel admin salvar alterações em outra aba
-  window.addEventListener('storage', async (e) => {
-    if (e.key === CONFIG.STORAGE_KEYS.PRODUCTS || e.key === CONFIG.STORAGE_KEYS.SETTINGS) {
-      await loadStoreSettings();
-      await loadCatalog();
-    }
-    if (e.key === CONFIG.STORAGE_KEYS.CART) {
-      cart.items = cart.loadCart();
-      cart.renderDrawer();
-    }
+  window.addEventListener('storage', async () => {
+    await refreshStorefront();
+    cart.items = cart.loadCart();
+    cart.renderDrawer();
   });
 });
 
-async function loadStoreSettings() {
+async function refreshStorefront() {
   storeSettings = await API.getSettings();
+  allCategories = API.getCategories();
+  allTeams = API.getTeams();
+  activeBanners = API.getBanners().filter(b => b.active !== false);
+
   applyStoreSettingsToDOM(storeSettings);
+  injectTrackingPixels(storeSettings);
+  renderHeroBanner();
+  renderDynamicCategoriesAndLeagues();
+  await loadCatalog();
+  renderTeamsShields(activeTeamLeagueTab);
+  cart.renderDrawer();
 }
 
 function applyStoreSettingsToDOM(s) {
@@ -85,27 +46,39 @@ function applyStoreSettingsToDOM(s) {
   const firstWord = words[0] || 'DEX';
   const restWords = words.slice(1).join(' ') || 'IMPORTS';
 
-  document.title = `${name} | Loja Oficial de Camisas de Time & Mantos Importados`;
+  document.title = s.seoTitle || `${name} | Loja Oficial de Camisas de Time & Mantos Importados`;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc && s.seoDescription) metaDesc.setAttribute('content', s.seoDescription);
 
   document.querySelectorAll('[data-brand-first]').forEach(el => (el.textContent = firstWord));
   document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = restWords));
   document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
 
+  // Faixa do topo (texto e cores editáveis)
+  const topBar = document.querySelector('.top-notice-bar');
   const noticeEl = document.getElementById('topNoticeText');
+  if (topBar) {
+    if (s.noticeBgColor) topBar.style.backgroundColor = s.noticeBgColor;
+    if (s.noticeTextColor) topBar.style.color = s.noticeTextColor;
+  }
   if (noticeEl && s.noticeBar) noticeEl.textContent = s.noticeBar;
 
-  const heroBadge = document.getElementById('heroBadgeText');
-  if (heroBadge && s.heroBadge) heroBadge.textContent = s.heroBadge;
+  // Textos dinâmicos de frete/parcelamento na barra de benefícios
+  const shipSub = document.getElementById('benefitShippingSub');
+  if (shipSub) shipSub.textContent = s.shippingDispatchTime || 'Com código de rastreamento';
+  const instTitle = document.getElementById('benefitInstallmentTitle');
+  const instSub = document.getElementById('benefitInstallmentSub');
+  if (instTitle) instTitle.textContent = `Parcele em até ${s.maxInstallments || 12}x`;
+  if (instSub) instSub.textContent = `Ou ${s.interestFreeInstallments || 6}x sem juros no cartão`;
 
-  const heroLine1 = document.getElementById('heroTitleLine1');
-  if (heroLine1 && s.heroTitleLine1) heroLine1.textContent = s.heroTitleLine1;
+  // Ligar/desligar seções da home
+  const sec = s.sections || {};
+  toggleSection('lancamentos', sec.lancamentos !== false);
+  toggleSection('compre-por-time', sec.comprePorTime !== false);
+  toggleSection('categorias', sec.categorias !== false);
+  toggleSection('ligas', sec.ligas !== false);
 
-  const heroLine2 = document.getElementById('heroTitleLine2');
-  if (heroLine2 && s.heroTitleLine2) heroLine2.textContent = s.heroTitleLine2;
-
-  const heroSub = document.getElementById('heroSubtitleText');
-  if (heroSub && s.heroSubtitle) heroSub.textContent = s.heroSubtitle;
-
+  // WhatsApp & Instagram
   const waClean = String(s.whatsapp || '5511999999999').replace(/\D/g, '');
   const waMsg = encodeURIComponent(`Olá! Vim pelo site da ${name} e gostaria de saber mais sobre as camisas.`);
   const waUrl = `https://wa.me/${waClean}?text=${waMsg}`;
@@ -116,12 +89,31 @@ function applyStoreSettingsToDOM(s) {
 
   const igRaw = (s.instagram || '@deximports').trim();
   const igHandle = igRaw.startsWith('@') ? igRaw : `@${igRaw}`;
-  const igSlug = igHandle.replace(/^@/, '');
   document.querySelectorAll('[data-instagram-link]').forEach(a => {
-    a.href = `https://instagram.com/${igSlug}`;
+    a.href = `https://instagram.com/${igHandle.replace(/^@/, '')}`;
   });
   const igDisplay = document.getElementById('footerInstagramText');
   if (igDisplay) igDisplay.textContent = igHandle;
+}
+
+function toggleSection(id, visible) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = visible ? '' : 'none';
+}
+
+function injectTrackingPixels(s) {
+  if (s.metaPixelId && !document.getElementById('dex-meta-pixel')) {
+    const sc = document.createElement('script');
+    sc.id = 'dex-meta-pixel';
+    sc.textContent = `/* Meta Pixel configurado: ${String(s.metaPixelId).replace(/[^\w-]/g, '')} */`;
+    document.head.appendChild(sc);
+  }
+  if (s.gaMeasurementId && !document.getElementById('dex-ga4-tag')) {
+    const sc = document.createElement('script');
+    sc.id = 'dex-ga4-tag';
+    sc.textContent = `/* Google Analytics configurado: ${String(s.gaMeasurementId).replace(/[^\w-]/g, '')} */`;
+    document.head.appendChild(sc);
+  }
 }
 
 function formatWhatsappDisplay(digits) {
@@ -134,35 +126,177 @@ function formatWhatsappDisplay(digits) {
   return digits;
 }
 
+// ========================================================
+// HERO BANNERS DINÂMICOS
+// ========================================================
+function renderHeroBanner() {
+  const section = document.getElementById('heroBannerSection');
+  if (!section) return;
+
+  if (!activeBanners.length) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = 'flex';
+  if (currentBannerIdx >= activeBanners.length) currentBannerIdx = 0;
+  const b = activeBanners[currentBannerIdx];
+
+  const badgeEl = document.getElementById('heroBadgeText');
+  const line1El = document.getElementById('heroTitleLine1');
+  const line2El = document.getElementById('heroTitleLine2');
+  const subEl = document.getElementById('heroSubtitleText');
+  const ctaEl = document.getElementById('heroCtaBtn');
+  const imgEl = document.getElementById('heroBgVisual');
+  const dotsWrap = document.getElementById('heroBannerDots');
+
+  if (badgeEl) badgeEl.textContent = b.badge || storeSettings.heroBadge;
+  if (line1El) line1El.textContent = b.titleLine1 || storeSettings.heroTitleLine1;
+  if (line2El) line2El.textContent = b.titleLine2 || storeSettings.heroTitleLine2;
+  if (subEl) subEl.textContent = b.subtitle || storeSettings.heroSubtitle;
+  if (ctaEl) {
+    ctaEl.innerHTML = `<i class="fa-solid fa-cart-shopping"></i> ${escapeHtml(b.ctaText || 'Garanta Já o Seu!')}`;
+    ctaEl.href = b.link || '#lancamentos';
+    ctaEl.onclick = (e) => {
+      if (b.filterTarget && b.filterTarget !== 'todos') {
+        e.preventDefault();
+        applyCategoryFilter(b.filterTarget, true);
+      }
+    };
+  }
+  if (imgEl) imgEl.src = resolveAssetPath(b.image, 0);
+
+  if (dotsWrap) {
+    if (activeBanners.length > 1) {
+      dotsWrap.style.display = 'flex';
+      dotsWrap.innerHTML = activeBanners
+        .map(
+          (_, i) =>
+            `<button type="button" class="hero-dot ${i === currentBannerIdx ? 'active' : ''}" data-banner-idx="${i}" aria-label="Banner ${i + 1}"></button>`
+        )
+        .join('');
+      dotsWrap.querySelectorAll('[data-banner-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentBannerIdx = Number(btn.getAttribute('data-banner-idx'));
+          renderHeroBanner();
+        });
+      });
+    } else {
+      dotsWrap.style.display = 'none';
+    }
+  }
+}
+
+// ========================================================
+// CATEGORIAS & LIGAS DINÂMICAS
+// ========================================================
+function renderDynamicCategoriesAndLeagues() {
+  // 1. Pills de filtro acima da vitrine
+  const filterRow = document.getElementById('leagueFiltersRow');
+  if (filterRow) {
+    filterRow.innerHTML =
+      `<button type="button" class="league-filter-pill ${activeCategory === 'todos' ? 'active' : ''}" data-filter="todos">Todos</button>` +
+      allCategories
+        .map(
+          c =>
+            `<button type="button" class="league-filter-pill ${activeCategory === c.id ? 'active' : ''}" data-filter="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`
+        )
+        .join('');
+    filterRow.querySelectorAll('.league-filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => applyCategoryFilter(btn.getAttribute('data-filter'), false));
+    });
+  }
+
+  // 2. Seção Categorias
+  const catTrack = document.getElementById('categoryBannersTrack');
+  if (catTrack) {
+    const cats = allCategories.filter(c => c.type !== 'league');
+    const displayCats = cats.length ? cats : allCategories.slice(0, 4);
+    catTrack.innerHTML = displayCats
+      .map(
+        c => `
+      <div class="category-banner-card">
+        <img src="${resolveAssetPath(c.image, 0)}" alt="${escapeHtml(c.label)}" class="category-banner-bg" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
+        <div class="category-banner-overlay"></div>
+        <div class="category-banner-content">
+          <h3 class="category-banner-title">${escapeHtml(c.label)}</h3>
+          <a href="#lancamentos" data-filter-trigger="${escapeHtml(c.id)}" class="btn-banner-link">Ver Coleção →</a>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  // 3. Seção Ligas
+  const leaguesGrid = document.getElementById('leaguesBannersGrid');
+  if (leaguesGrid) {
+    const leagues = allCategories.filter(c => c.type === 'league');
+    const displayLeagues = leagues.length ? leagues : allCategories.slice(0, 4);
+    leaguesGrid.innerHTML = displayLeagues
+      .map(
+        l => `
+      <div class="league-card">
+        <img src="${resolveAssetPath(l.image, 0)}" alt="${escapeHtml(l.label)}" class="league-card-bg" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
+        <div class="category-banner-overlay"></div>
+        <div class="league-card-content">
+          <h3 class="league-title">${escapeHtml(l.label)}</h3>
+          <a href="#lancamentos" data-filter-trigger="${escapeHtml(l.id)}" class="btn-league-link">Ver o Manto →</a>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  // Liga cliques dos cards dinâmicos
+  document.querySelectorAll('#categoryBannersTrack [data-filter-trigger], #leaguesBannersGrid [data-filter-trigger]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      applyCategoryFilter(el.getAttribute('data-filter-trigger'), true);
+    });
+  });
+}
+
+// ========================================================
+// CATÁLOGO & FILTROS
+// ========================================================
 async function loadCatalog() {
   allProducts = await API.getProducts({});
+  // Ordena pelos destaques configurados na Home primeiro
+  allProducts.sort((a, b) => {
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    return (a.featuredOrder || 999) - (b.featuredOrder || 999);
+  });
   renderCatalog();
+}
+
+function getCategoryLabel(catId) {
+  const found = allCategories.find(c => c.id === catId);
+  return found ? found.label : catId;
 }
 
 function getFilteredProducts() {
   let list = [...allProducts];
-
-  if (activeCategory === 'destaques') {
-    list = list.filter(p => p.featured === true);
-  } else if (activeCategory && activeCategory !== 'todos') {
+  if (activeCategory && activeCategory !== 'todos') {
     const cat = activeCategory.toLowerCase();
     list = list.filter(p => {
+      const cats = Array.isArray(p.categories) ? p.categories.map(c => c.toLowerCase()) : [];
       const tags = Array.isArray(p.tags) ? p.tags.map(t => t.toLowerCase()) : [];
       return (
         (p.category || '').toLowerCase() === cat ||
         (p.league || '').toLowerCase() === cat ||
+        cats.includes(cat) ||
         tags.includes(cat)
       );
     });
   }
-
   if (activeTeamFilter) {
     const tm = activeTeamFilter.toLowerCase();
     list = list.filter(
       p => (p.team || '').toLowerCase().includes(tm) || (p.name || '').toLowerCase().includes(tm)
     );
   }
-
   if (activeSearch) {
     const term = activeSearch.toLowerCase();
     list = list.filter(
@@ -173,7 +307,6 @@ function getFilteredProducts() {
         (p.league || '').toLowerCase().includes(term)
     );
   }
-
   return list;
 }
 
@@ -183,22 +316,18 @@ function renderCatalog() {
   const subtitleEl = document.getElementById('catalogSectionSubtitle');
   const statusBar = document.getElementById('activeFilterBanner');
   const statusText = document.getElementById('activeFilterText');
-
   if (!container) return;
 
   const products = getFilteredProducts();
 
-  // Atualiza pills de filtro de campeonato
   document.querySelectorAll('.league-filter-pill').forEach(btn => {
-    const val = btn.getAttribute('data-filter');
-    btn.classList.toggle('active', val === activeCategory && !activeTeamFilter && !activeSearch);
+    btn.classList.toggle('active', btn.getAttribute('data-filter') === activeCategory && !activeTeamFilter && !activeSearch);
   });
 
-  // Atualiza banner de filtro ativo
   const hasSpecialFilter = Boolean(activeTeamFilter || activeSearch || activeCategory !== 'todos');
   if (statusBar && statusText) {
     if (hasSpecialFilter) {
-      let label = FILTER_LABELS[activeCategory] || activeCategory;
+      let label = getCategoryLabel(activeCategory);
       if (activeTeamFilter) label = `Time: ${activeTeamFilter}`;
       if (activeSearch) label = `Busca: "${activeSearch}"`;
       statusText.textContent = `${label} (${products.length} ${products.length === 1 ? 'manto' : 'mantos'})`;
@@ -208,6 +337,7 @@ function renderCatalog() {
     }
   }
 
+  const pixPct = Number(storeSettings.pixDiscountPercent ?? 5);
   if (titleEl && subtitleEl) {
     if (activeTeamFilter) {
       titleEl.textContent = `Mantos — ${activeTeamFilter}`;
@@ -216,11 +346,11 @@ function renderCatalog() {
       titleEl.textContent = `Resultados para "${activeSearch}"`;
       subtitleEl.textContent = `${products.length} produto(s) encontrado(s) na ${storeSettings.storeName}.`;
     } else if (activeCategory !== 'todos') {
-      titleEl.textContent = FILTER_LABELS[activeCategory] || 'Coleção';
-      subtitleEl.textContent = 'Selecione o manto, escolha seu tamanho e garanta o desconto no PIX.';
+      titleEl.textContent = getCategoryLabel(activeCategory);
+      subtitleEl.textContent = `Selecione o manto, escolha seu tamanho e aproveite ${pixPct}% OFF no PIX.`;
     } else {
       titleEl.textContent = 'Lançamentos';
-      subtitleEl.textContent = 'As camisas mais procuradas da semana com personalização grátis e 5% OFF no PIX.';
+      subtitleEl.textContent = `As camisas mais procuradas da semana com personalização grátis e ${pixPct}% OFF no PIX.`;
     }
   }
 
@@ -248,11 +378,9 @@ function renderCatalog() {
 
   container.innerHTML = products.map(jersey => renderJerseyCard(jersey)).join('');
 
-  // Eventos nos cards
   container.querySelectorAll('.jersey-card').forEach(card => {
     const id = card.getAttribute('data-id');
 
-    // Abrir detalhes do produto ao clicar na foto, título ou botão "Ver Detalhes"
     card.querySelectorAll('[data-open-product]').forEach(el => {
       el.addEventListener('click', (e) => {
         if (e.target.closest('.btn-wishlist')) return;
@@ -260,25 +388,27 @@ function renderCatalog() {
       });
     });
 
-    // Seleção de tamanho no card
-    card.querySelectorAll('.size-btn-mini').forEach(btn => {
+    card.querySelectorAll('.size-btn-mini:not([disabled])').forEach(btn => {
       btn.addEventListener('click', () => {
         card.querySelectorAll('.size-btn-mini').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
       });
     });
 
-    // Adicionar direto à sacola
-    card.querySelector('.btn-buy-jersey')?.addEventListener('click', () => {
+    card.querySelector('.btn-buy-jersey:not([disabled])')?.addEventListener('click', () => {
       const jersey = allProducts.find(j => j.id === id);
       if (!jersey) return;
-      const activeSizeBtn = card.querySelector('.size-btn-mini.active');
-      const size = activeSizeBtn ? activeSizeBtn.textContent.trim() : (jersey.sizes?.[0] || 'M');
+      const activeSizeBtn = card.querySelector('.size-btn-mini.active:not([disabled])');
+      const fallbackBtn = card.querySelector('.size-btn-mini:not([disabled])');
+      const size = (activeSizeBtn || fallbackBtn)?.textContent.trim();
+      if (!size) {
+        showToast('Este produto está esgotado no momento.');
+        return;
+      }
       cart.addItem(jersey, size, null, 1);
       showToast(`⚡ ${jersey.name} (Tam. ${size}) adicionado à sacola!`);
     });
 
-    // Favoritar
     card.querySelector('.btn-wishlist')?.addEventListener('click', (e) => {
       e.stopPropagation();
       const btn = e.currentTarget;
@@ -294,7 +424,6 @@ function renderCatalog() {
     });
   });
 
-  // Reseta posição do scroll do carrossel
   const trackWrap = document.getElementById('lancamentosTrackContainer');
   if (trackWrap) trackWrap.scrollLeft = 0;
 }
@@ -303,35 +432,33 @@ function renderJerseyCard(jersey) {
   const price = Number(jersey.price) || 0;
   const orig = jersey.originalPrice ? Number(jersey.originalPrice) : null;
   const hasDiscount = orig && orig > price;
-  const installmentVal = (price / 6).toFixed(2).replace('.', ',');
-  const pixPrice = (price * (1 - CONFIG.PIX_DISCOUNT_RATE)).toFixed(2).replace('.', ',');
+  const noInterest = Number(storeSettings.interestFreeInstallments || 6);
+  const installmentVal = (price / noInterest).toFixed(2).replace('.', ',');
+  const pixPct = Number(storeSettings.pixDiscountPercent ?? 5);
+  const pixPrice = (price * (1 - pixPct / 100)).toFixed(2).replace('.', ',');
   const mainImg = resolveAssetPath(jersey.images?.[0], 0);
   const sizes = Array.isArray(jersey.sizes) && jersey.sizes.length ? jersey.sizes : ['P', 'M', 'G', 'GG'];
-  const defaultIdx = sizes.includes('M') ? sizes.indexOf('M') : 0;
+  const sbs = jersey.stockBySize || {};
+  const allOut = isProductOutOfStock(jersey);
+  const firstAvailable = sizes.find(s => !(sbs[s] !== undefined && Number(sbs[s]) <= 0)) || '';
 
   return `
-    <article class="jersey-card" data-id="${jersey.id}">
+    <article class="jersey-card ${allOut ? 'is-sold-out' : ''}" data-id="${jersey.id}">
       <div class="jersey-thumb-box" data-open-product style="cursor: pointer;">
-        ${jersey.badge ? `<span class="jersey-discount-pill">${escapeHtml(jersey.badge)}</span>` : ''}
+        ${allOut ? '<span class="jersey-soldout-pill">ESGOTADO</span>' : (jersey.badge ? `<span class="jersey-discount-pill">${escapeHtml(jersey.badge)}</span>` : '')}
         <button type="button" class="btn-wishlist" title="Favoritar" aria-label="Favoritar">
           <i class="fa-regular fa-heart"></i>
         </button>
         <img src="${mainImg}" alt="${escapeHtml(jersey.name)}" class="jersey-img" loading="lazy" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
-        ${jersey.tag ? `<span class="jersey-tag-bottom">${escapeHtml(jersey.tag)}</span>` : ''}
+        ${jersey.promoLabel ? `<span class="jersey-tag-bottom" style="background:#059669;">${escapeHtml(jersey.promoLabel)}</span>` : (jersey.tag ? `<span class="jersey-tag-bottom">${escapeHtml(jersey.tag)}</span>` : '')}
       </div>
 
       <div class="jersey-details">
         <h3 class="jersey-title" data-open-product style="cursor: pointer;" title="${escapeHtml(jersey.name)}">${escapeHtml(jersey.name)}</h3>
 
         <div class="stars-row">
-          <span class="stars-icons">
-            <i class="fa-solid fa-star"></i>
-            <i class="fa-solid fa-star"></i>
-            <i class="fa-solid fa-star"></i>
-            <i class="fa-solid fa-star"></i>
-            <i class="fa-solid fa-star"></i>
-          </span>
-          <span class="reviews-count">(${jersey.reviewsCount || 24})</span>
+          <span class="stars-icons">${renderStarsHtml(jersey.rating || 5)}</span>
+          <span class="reviews-count">${Number(jersey.rating || 5).toFixed(1)} (${jersey.reviewsCount || 0})</span>
         </div>
 
         <div class="jersey-pricing">
@@ -339,21 +466,22 @@ function renderJerseyCard(jersey) {
             ${hasDiscount ? `<span class="price-de">R$ ${orig.toFixed(2).replace('.', ',')}</span>` : ''}
             <span class="price-por">R$ ${price.toFixed(2).replace('.', ',')}</span>
           </div>
-          <span class="installments-info">em até <strong>6x de R$ ${installmentVal}</strong> sem juros</span>
-          <span class="pix-save-badge"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} no PIX</span>
+          <span class="installments-info">em até <strong>${noInterest}x de R$ ${installmentVal}</strong> sem juros</span>
+          ${storeSettings.pixEnabled !== false ? `<span class="pix-save-badge"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} no PIX (-${pixPct}%)</span>` : ''}
         </div>
 
         <div class="sizes-grid-mini">
-          ${sizes.map((s, idx) => `
-            <button type="button" class="size-btn-mini ${idx === defaultIdx ? 'active' : ''}">${escapeHtml(s)}</button>
-          `).join('')}
+          ${sizes.map(s => {
+            const out = sbs[s] !== undefined && Number(sbs[s]) <= 0;
+            return `<button type="button" class="size-btn-mini ${!out && s === firstAvailable ? 'active' : ''} ${out ? 'out-of-stock' : ''}" ${out ? 'disabled title="Tamanho esgotado"' : ''}>${escapeHtml(s)}</button>`;
+          }).join('')}
         </div>
 
         <div class="jersey-card-actions">
-          <button type="button" class="btn-buy-jersey">
-            <i class="fa-solid fa-bag-shopping"></i> Garantir Manto
+          <button type="button" class="btn-buy-jersey" ${allOut ? 'disabled' : ''}>
+            <i class="fa-solid ${allOut ? 'fa-ban' : 'fa-bag-shopping'}"></i> ${allOut ? 'Esgotado' : 'Garantir Manto'}
           </button>
-          <button type="button" class="btn-view-details" data-open-product title="Ver detalhes e personalizar">
+          <button type="button" class="btn-view-details" data-open-product title="Ver detalhes e avaliações">
             <i class="fa-regular fa-eye"></i>
           </button>
         </div>
@@ -362,8 +490,17 @@ function renderJerseyCard(jersey) {
   `;
 }
 
+function renderStarsHtml(rating) {
+  const full = Math.round(Number(rating || 5));
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    html += `<i class="${i <= full ? 'fa-solid' : 'fa-regular'} fa-star"></i>`;
+  }
+  return html;
+}
+
 // ========================================================
-// MODAL DE DETALHES DO PRODUTO (GALERIA + TAMANHO + PERSONALIZAÇÃO)
+// MODAL DE DETALHES DO PRODUTO + AVALIAÇÕES
 // ========================================================
 function openProductModal(productId) {
   const product = allProducts.find(p => p.id === productId);
@@ -378,20 +515,24 @@ function openProductModal(productId) {
   const price = Number(product.price) || 0;
   const orig = product.originalPrice ? Number(product.originalPrice) : null;
   const hasDiscount = orig && orig > price;
-  const pixPrice = (price * (1 - CONFIG.PIX_DISCOUNT_RATE)).toFixed(2).replace('.', ',');
-  const installmentVal = (price / 6).toFixed(2).replace('.', ',');
+  const pixPct = Number(storeSettings.pixDiscountPercent ?? 5);
+  const noInterest = Number(storeSettings.interestFreeInstallments || 6);
+  const pixPrice = (price * (1 - pixPct / 100)).toFixed(2).replace('.', ',');
+  const installmentVal = (price / noInterest).toFixed(2).replace('.', ',');
   const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['P', 'M', 'G', 'GG'];
   const stockBySize = product.stockBySize || {};
-  const leagueLabel = FILTER_LABELS[product.league || product.category] || 'DEX IMPORTS';
+  const allOut = isProductOutOfStock(product);
+  const leagueLabel = getCategoryLabel(product.league || product.category);
+  const approvedReviews = API.getReviews({ onlyApproved: true, productId: product.id });
 
-  let selectedSize = sizes.find(s => stockBySize[s] !== 0) || sizes[0];
+  let selectedSize = sizes.find(s => !(stockBySize[s] !== undefined && Number(stockBySize[s]) <= 0)) || '';
   let selectedQty = 1;
 
   body.innerHTML = `
     <div class="product-modal-grid">
       <div class="product-modal-gallery">
         <div class="product-modal-main-wrap">
-          ${product.badge ? `<span class="jersey-discount-pill">${escapeHtml(product.badge)}</span>` : ''}
+          ${allOut ? '<span class="jersey-soldout-pill">ESGOTADO</span>' : (product.badge ? `<span class="jersey-discount-pill">${escapeHtml(product.badge)}</span>` : '')}
           <img id="modalMainImg" src="${images[0]}" alt="${escapeHtml(product.name)}" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
         </div>
         ${images.length > 1 ? `
@@ -409,13 +550,18 @@ function openProductModal(productId) {
         <span class="modal-league-tag">${escapeHtml(leagueLabel)}</span>
         <h2 class="product-modal-title">${escapeHtml(product.name)}</h2>
 
+        <div class="stars-row" style="margin-bottom: 10px;">
+          <span class="stars-icons">${renderStarsHtml(product.rating || 5)}</span>
+          <span class="reviews-count">${Number(product.rating || 5).toFixed(1)} (${approvedReviews.length} avaliações verificadas)</span>
+        </div>
+
         <div class="product-modal-price-box">
           <div class="jersey-price-main">
             ${hasDiscount ? `<span class="price-de">R$ ${orig.toFixed(2).replace('.', ',')}</span>` : ''}
             <span class="price-por" style="font-size: 24px;">R$ ${price.toFixed(2).replace('.', ',')}</span>
           </div>
-          <span class="installments-info">ou em até <strong>6x de R$ ${installmentVal}</strong> sem juros</span>
-          <span class="pix-save-badge" style="margin-top: 6px;"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} à vista no PIX (5% OFF)</span>
+          <span class="installments-info">ou em até <strong>${noInterest}x de R$ ${installmentVal}</strong> sem juros</span>
+          ${storeSettings.pixEnabled !== false ? `<span class="pix-save-badge" style="margin-top: 6px;"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} à vista no PIX (${pixPct}% OFF)</span>` : ''}
         </div>
 
         <p class="product-modal-desc">${escapeHtml(product.description || 'Manto oficial importado padrão 1:1 com tecido respirável de alta qualidade.')}</p>
@@ -424,17 +570,18 @@ function openProductModal(productId) {
           <label class="modal-field-label">Escolha o tamanho:</label>
           <div class="modal-sizes-row" id="modalSizesRow">
             ${sizes.map(s => {
-              const outOfStock = stockBySize[s] === 0;
+              const qty = stockBySize[s];
+              const outOfStock = qty !== undefined && Number(qty) <= 0;
               return `
-                <button type="button" class="modal-size-pill ${s === selectedSize ? 'active' : ''}" data-size="${escapeHtml(s)}" ${outOfStock ? 'disabled title="Indisponível"' : ''}>
-                  ${escapeHtml(s)}
+                <button type="button" class="modal-size-pill ${s === selectedSize ? 'active' : ''}" data-size="${escapeHtml(s)}" ${outOfStock ? 'disabled title="Esgotado"' : ''}>
+                  ${escapeHtml(s)}${outOfStock ? ' (Esgotado)' : ''}
                 </button>
               `;
             }).join('')}
           </div>
         </div>
 
-        ${product.allowsCustomization !== false ? `
+        ${product.allowsCustomization !== false && !allOut ? `
           <div class="modal-custom-box">
             <div class="modal-field-label" style="margin-bottom: 8px;">
               <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-neon-hover);"></i>
@@ -453,21 +600,53 @@ function openProductModal(productId) {
             <span class="qty-value" id="modalQtyVal">1</span>
             <button type="button" class="qty-btn" id="modalQtyInc">+</button>
           </div>
-          <button type="button" class="btn-buy-jersey modal-add-btn" id="btnModalAddToCart">
-            <i class="fa-solid fa-bag-shopping"></i> Adicionar à Sacola
+          <button type="button" class="btn-buy-jersey modal-add-btn" id="btnModalAddToCart" ${allOut ? 'disabled' : ''}>
+            <i class="fa-solid ${allOut ? 'fa-ban' : 'fa-bag-shopping'}"></i> ${allOut ? 'Produto Esgotado' : 'Adicionar à Sacola'}
           </button>
         </div>
 
         <div class="modal-trust-row">
-          <span><i class="fa-solid fa-truck-fast"></i> Envio com rastreio</span>
+          <span><i class="fa-solid fa-truck-fast"></i> ${escapeHtml(storeSettings.shippingDispatchTime || 'Envio com rastreio')}</span>
           <span><i class="fa-solid fa-shield-halved"></i> Compra protegida</span>
-          <span><i class="fa-solid fa-arrows-rotate"></i> 1ª troca facilitada</span>
         </div>
       </div>
     </div>
+
+    <!-- Avaliações do Produto -->
+    <div class="product-reviews-section">
+      <h4><i class="fa-solid fa-star" style="color: var(--color-gold);"></i> Avaliações de Clientes (${approvedReviews.length})</h4>
+      <div class="reviews-list-box">
+        ${approvedReviews.length
+          ? approvedReviews.map(r => `
+            <div class="review-item-card">
+              <div class="review-item-head">
+                <strong>${escapeHtml(r.author)}</strong>
+                <span class="stars-icons">${renderStarsHtml(r.rating)}</span>
+              </div>
+              <p>${escapeHtml(r.comment)}</p>
+              ${r.reply ? `<div class="review-owner-reply"><strong>Resposta ${escapeHtml(storeSettings.storeName)}:</strong> ${escapeHtml(r.reply)}</div>` : ''}
+            </div>
+          `).join('')
+          : '<p style="font-size:12px; color:var(--text-muted);">Ainda não há avaliações aprovadas para este manto. Seja o primeiro a avaliar!</p>'}
+      </div>
+
+      <form id="modalReviewForm" class="review-submit-form">
+        <div class="review-form-row">
+          <input type="text" id="revAuthor" class="form-control" placeholder="Seu nome" required>
+          <select id="revRating" class="form-control">
+            <option value="5">★★★★★ (5 estrelas)</option>
+            <option value="4">★★★★☆ (4 estrelas)</option>
+            <option value="3">★★★☆☆ (3 estrelas)</option>
+            <option value="2">★★☆☆☆ (2 estrelas)</option>
+            <option value="1">★☆☆☆☆ (1 estrela)</option>
+          </select>
+        </div>
+        <textarea id="revComment" class="form-control" rows="2" placeholder="Conte o que achou do manto..." required></textarea>
+        <button type="submit" class="btn-secondary-outline" style="width: fit-content; font-size: 12px; padding: 8px 16px;">Enviar avaliação</button>
+      </form>
+    </div>
   `;
 
-  // Miniaturas
   body.querySelectorAll('.modal-thumb-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       body.querySelectorAll('.modal-thumb-btn').forEach(b => b.classList.remove('active'));
@@ -477,7 +656,6 @@ function openProductModal(productId) {
     });
   });
 
-  // Tamanhos
   body.querySelectorAll('.modal-size-pill:not([disabled])').forEach(btn => {
     btn.addEventListener('click', () => {
       body.querySelectorAll('.modal-size-pill').forEach(b => b.classList.remove('active'));
@@ -486,23 +664,16 @@ function openProductModal(productId) {
     });
   });
 
-  // Quantidade
   const qtyValEl = document.getElementById('modalQtyVal');
   document.getElementById('modalQtyDec')?.addEventListener('click', () => {
-    if (selectedQty > 1) {
-      selectedQty -= 1;
-      qtyValEl.textContent = selectedQty;
-    }
+    if (selectedQty > 1) qtyValEl.textContent = --selectedQty;
   });
   document.getElementById('modalQtyInc')?.addEventListener('click', () => {
-    if (selectedQty < 20) {
-      selectedQty += 1;
-      qtyValEl.textContent = selectedQty;
-    }
+    if (selectedQty < 20) qtyValEl.textContent = ++selectedQty;
   });
 
-  // Adicionar à sacola
   document.getElementById('btnModalAddToCart')?.addEventListener('click', () => {
+    if (allOut || !selectedSize) return;
     const customName = document.getElementById('customShirtName')?.value.trim() || '';
     const customNumber = document.getElementById('customShirtNumber')?.value.replace(/\D/g, '') || '';
     const customization = customName || customNumber ? { name: customName, number: customNumber } : null;
@@ -511,6 +682,18 @@ function openProductModal(productId) {
     document.body.style.overflow = '';
     cart.addItem(product, selectedSize, customization, selectedQty);
     showToast(`⚡ ${product.name} (Tam. ${selectedSize}) adicionado à sacola!`);
+  });
+
+  document.getElementById('modalReviewForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    API.submitReview({
+      productId: product.id,
+      author: document.getElementById('revAuthor').value,
+      rating: document.getElementById('revRating').value,
+      comment: document.getElementById('revComment').value
+    });
+    e.target.reset();
+    showToast('⭐ Avaliação enviada! Ela aparecerá após aprovação no painel.');
   });
 
   modal.classList.add('open');
@@ -529,16 +712,19 @@ function closeProductModal() {
 // ESCUDOS POR LIGA E FILTROS
 // ========================================================
 function renderTeamsShields(leagueKey) {
+  activeTeamLeagueTab = leagueKey;
   const container = document.getElementById('teamsShieldsTrack');
   if (!container) return;
 
-  const teams = TEAMS_BY_LEAGUE[leagueKey] || TEAMS_BY_LEAGUE.selecoes;
-  container.innerHTML = teams
+  const teams = allTeams.filter(t => t.league === leagueKey);
+  const display = teams.length ? teams : allTeams;
+
+  container.innerHTML = display
     .map(
       team => `
     <button type="button" class="team-circle-item" data-team-query="${escapeHtml(team.query)}" data-team-name="${escapeHtml(team.name)}">
       <div class="team-shield-circle">
-        <img src="${team.shield}" alt="${escapeHtml(team.name)}" class="team-shield-img" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
+        <img src="${resolveAssetPath(team.shield, 0)}" alt="${escapeHtml(team.name)}" class="team-shield-img" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
       </div>
       <span class="team-circle-name">${escapeHtml(team.name)}</span>
     </button>
@@ -548,9 +734,7 @@ function renderTeamsShields(leagueKey) {
 
   container.querySelectorAll('.team-circle-item').forEach(btn => {
     btn.addEventListener('click', () => {
-      const q = btn.getAttribute('data-team-query');
-      const name = btn.getAttribute('data-team-name');
-      applyTeamFilter(q, name);
+      applyTeamFilter(btn.getAttribute('data-team-query'), btn.getAttribute('data-team-name'));
     });
   });
 }
@@ -560,9 +744,7 @@ function applyCategoryFilter(cat, shouldScroll = true) {
   activeTeamFilter = '';
   activeSearch = '';
   renderCatalog();
-  if (shouldScroll) {
-    document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  if (shouldScroll) document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function applyTeamFilter(query, label) {
@@ -583,16 +765,11 @@ function resetFilters() {
   renderCatalog();
 }
 
-// ========================================================
-// EVENTOS GERAIS DA INTERFACE
-// ========================================================
 function initUIEvents() {
-  // Sacola
   document.getElementById('openCartBtn')?.addEventListener('click', () => cart.openDrawer());
   document.getElementById('closeCartBtn')?.addEventListener('click', () => cart.closeDrawer());
   document.getElementById('cartOverlay')?.addEventListener('click', () => cart.closeDrawer());
 
-  // Menu mobile
   const mobileMenu = document.getElementById('mobileNavDrawer');
   const mobileOverlay = document.getElementById('mobileNavOverlay');
   const closeMobileMenu = () => {
@@ -608,8 +785,7 @@ function initUIEvents() {
   document.getElementById('closeMobileNavBtn')?.addEventListener('click', closeMobileMenu);
   mobileOverlay?.addEventListener('click', closeMobileMenu);
 
-  // Links com data-filter-trigger (navbar, mobile menu, categorias e ligas)
-  document.querySelectorAll('[data-filter-trigger]').forEach(el => {
+  document.querySelectorAll('header [data-filter-trigger], #mobileNavDrawer [data-filter-trigger], footer [data-filter-trigger]').forEach(el => {
     el.addEventListener('click', (e) => {
       const cat = el.getAttribute('data-filter-trigger');
       if (cat) {
@@ -620,49 +796,32 @@ function initUIEvents() {
     });
   });
 
-  // Pills de filtro de campeonato acima da vitrine
-  document.querySelectorAll('.league-filter-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      applyCategoryFilter(btn.getAttribute('data-filter'), false);
-    });
-  });
-
-  // Botão limpar filtro
   document.getElementById('btnClearFilter')?.addEventListener('click', resetFilters);
-
-  // Modal de Produto
   document.getElementById('closeProductModalBtn')?.addEventListener('click', closeProductModal);
   document.getElementById('productDetailModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'productDetailModal') closeProductModal();
   });
 
-  // Busca
   const searchModal = document.getElementById('searchOverlayModal');
   const searchInput = document.getElementById('storeSearchInput');
-  const openSearch = () => {
+  const closeSearch = () => searchModal?.classList.remove('open');
+  document.getElementById('btnSearchTrigger')?.addEventListener('click', () => {
     searchModal?.classList.add('open');
     setTimeout(() => searchInput?.focus(), 80);
-  };
-  const closeSearch = () => searchModal?.classList.remove('open');
-
-  document.getElementById('btnSearchTrigger')?.addEventListener('click', openSearch);
-  document.getElementById('closeSearchModalBtn')?.addEventListener('click', closeSearch);
-  searchModal?.addEventListener('click', (e) => {
-    if (e.target.id === 'searchOverlayModal') closeSearch();
   });
+  document.getElementById('closeSearchModalBtn')?.addEventListener('click', closeSearch);
+  searchModal?.addEventListener('click', (e) => { if (e.target.id === 'searchOverlayModal') closeSearch(); });
 
   document.getElementById('storeSearchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const term = searchInput?.value.trim() || '';
     activeCategory = 'todos';
     activeTeamFilter = '';
-    activeSearch = term;
+    activeSearch = searchInput?.value.trim() || '';
     closeSearch();
     renderCatalog();
     document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // Fechar modais com ESC
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeProductModal();
@@ -672,25 +831,16 @@ function initUIEvents() {
     }
   });
 
-  // Setas do Carrossel de Lançamentos
   const track = document.getElementById('lancamentosTrackContainer');
-  document.getElementById('btnCarouselPrev')?.addEventListener('click', () => {
-    track?.scrollBy({ left: -300, behavior: 'smooth' });
-  });
-  document.getElementById('btnCarouselNext')?.addEventListener('click', () => {
-    track?.scrollBy({ left: 300, behavior: 'smooth' });
+  document.getElementById('btnCarouselPrev')?.addEventListener('click', () => track?.scrollBy({ left: -300, behavior: 'smooth' }));
+  document.getElementById('btnCarouselNext')?.addEventListener('click', () => track?.scrollBy({ left: 300, behavior: 'smooth' }));
+  track?.addEventListener('scroll', () => {
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    const progress = maxScroll > 0 ? (track.scrollLeft / maxScroll) * 100 : 100;
+    const fill = document.getElementById('lancamentosProgressFill');
+    if (fill) fill.style.width = `${Math.max(15, progress)}%`;
   });
 
-  if (track) {
-    track.addEventListener('scroll', () => {
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      const progress = maxScroll > 0 ? (track.scrollLeft / maxScroll) * 100 : 100;
-      const fill = document.getElementById('lancamentosProgressFill');
-      if (fill) fill.style.width = `${Math.max(15, progress)}%`;
-    });
-  }
-
-  // Abas de Ligas na seção "Compre por Time"
   const teamTabs = document.querySelectorAll('.team-tab-pill');
   teamTabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -700,43 +850,28 @@ function initUIEvents() {
     });
   });
 
-  // Setas do Carrossel de Escudos
   const teamsTrack = document.getElementById('teamsShieldsCarousel');
-  document.getElementById('btnTeamsPrev')?.addEventListener('click', () => {
-    teamsTrack?.scrollBy({ left: -260, behavior: 'smooth' });
-  });
-  document.getElementById('btnTeamsNext')?.addEventListener('click', () => {
-    teamsTrack?.scrollBy({ left: 260, behavior: 'smooth' });
-  });
+  document.getElementById('btnTeamsPrev')?.addEventListener('click', () => teamsTrack?.scrollBy({ left: -260, behavior: 'smooth' }));
+  document.getElementById('btnTeamsNext')?.addEventListener('click', () => teamsTrack?.scrollBy({ left: 260, behavior: 'smooth' }));
 }
 
 function initCarouselTouchDrag() {
   const slider = document.getElementById('lancamentosTrackContainer');
   if (!slider) return;
-
-  let isDown = false;
-  let startX = 0;
-  let scrollLeft = 0;
-
+  let isDown = false, startX = 0, scrollLeft = 0;
   slider.addEventListener('mousedown', (e) => {
     if (e.target.closest('button')) return;
     isDown = true;
     startX = e.pageX - slider.offsetLeft;
     scrollLeft = slider.scrollLeft;
   });
-
-  const stopDrag = () => {
-    isDown = false;
-  };
+  const stopDrag = () => { isDown = false; };
   slider.addEventListener('mouseleave', stopDrag);
   slider.addEventListener('mouseup', stopDrag);
-
   slider.addEventListener('mousemove', (e) => {
     if (!isDown) return;
     e.preventDefault();
-    const x = e.pageX - slider.offsetLeft;
-    const walk = (x - startX) * 1.5;
-    slider.scrollLeft = scrollLeft - walk;
+    slider.scrollLeft = scrollLeft - (e.pageX - slider.offsetLeft - startX) * 1.5;
   });
 }
 
@@ -751,15 +886,9 @@ export function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
   clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => {
-    toast.classList.remove('show');
-  }, 3200);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
 }
 
 function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }

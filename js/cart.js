@@ -1,6 +1,22 @@
 import { CONFIG } from './config.js';
 import { resolveAssetPath } from './api.js';
 
+function getFreeShippingThreshold() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.SETTINGS) || '{}');
+    if (s.freeShippingThreshold !== undefined) return Number(s.freeShippingThreshold);
+  } catch { /* ignore */ }
+  return CONFIG.FREE_SHIPPING_THRESHOLD;
+}
+
+function getDefaultShippingCost() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.SETTINGS) || '{}');
+    if (s.fixedShippingCost !== undefined) return Number(s.fixedShippingCost);
+  } catch { /* ignore */ }
+  return CONFIG.DEFAULT_SHIPPING_COST;
+}
+
 class CartManager {
   constructor() {
     this.items = this.loadCart();
@@ -33,6 +49,11 @@ class CartManager {
   addItem(product, size, customization = null, quantity = 1) {
     if (!size) {
       alert('Por favor, selecione um tamanho antes de adicionar à sacola.');
+      return false;
+    }
+
+    if (product.stockBySize && product.stockBySize[size] !== undefined && Number(product.stockBySize[size]) <= 0) {
+      alert(`O tamanho ${size} está esgotado no momento. Escolha outro tamanho.`);
       return false;
     }
 
@@ -103,7 +124,7 @@ class CartManager {
   getShipping() {
     const subtotal = this.getSubtotal();
     if (subtotal === 0) return 0;
-    return subtotal >= CONFIG.FREE_SHIPPING_THRESHOLD ? 0 : CONFIG.DEFAULT_SHIPPING_COST;
+    return subtotal >= getFreeShippingThreshold() ? 0 : getDefaultShippingCost();
   }
 
   getTotal() {
@@ -138,6 +159,7 @@ class CartManager {
     const subtotalEl = document.getElementById('cartSubtotalValue');
     const shippingBar = document.getElementById('freeShippingBar');
     const shippingText = document.getElementById('freeShippingText');
+    const freeThreshold = getFreeShippingThreshold();
 
     const count = this.getItemCount();
     if (badge) {
@@ -153,7 +175,7 @@ class CartManager {
       container.innerHTML = '';
       if (shippingBar) shippingBar.style.width = '0%';
       if (shippingText) {
-        shippingText.innerHTML = `Faltam <strong>R$ ${CONFIG.FREE_SHIPPING_THRESHOLD.toFixed(2).replace('.', ',')}</strong> para FRETE GRÁTIS!`;
+        shippingText.innerHTML = `Faltam <strong>R$ ${freeThreshold.toFixed(2).replace('.', ',')}</strong> para FRETE GRÁTIS!`;
       }
       return;
     }
@@ -167,12 +189,12 @@ class CartManager {
     }
 
     if (shippingBar && shippingText) {
-      const pct = Math.min(100, (subtotal / CONFIG.FREE_SHIPPING_THRESHOLD) * 100);
+      const pct = freeThreshold > 0 ? Math.min(100, (subtotal / freeThreshold) * 100) : 100;
       shippingBar.style.width = `${pct}%`;
-      if (subtotal >= CONFIG.FREE_SHIPPING_THRESHOLD) {
+      if (subtotal >= freeThreshold) {
         shippingText.innerHTML = '🎉 Parabéns! Você ganhou <strong>FRETE GRÁTIS</strong>!';
       } else {
-        const remaining = (CONFIG.FREE_SHIPPING_THRESHOLD - subtotal).toFixed(2).replace('.', ',');
+        const remaining = (freeThreshold - subtotal).toFixed(2).replace('.', ',');
         shippingText.innerHTML = `Faltam <strong>R$ ${remaining}</strong> para ganhar Frete Grátis!`;
       }
     }
@@ -212,29 +234,18 @@ class CartManager {
         const action = btn.getAttribute('data-action');
         const current = this.items[idx];
         if (!current) return;
-
         const key = current.customKey || 'none';
-        if (action === 'remove') {
-          this.removeItem(current.productId, current.size, key);
-        } else if (action === 'inc') {
-          this.updateQuantity(current.productId, current.size, key, current.quantity + 1);
-        } else if (action === 'dec') {
-          this.updateQuantity(current.productId, current.size, key, current.quantity - 1);
-        }
+        if (action === 'remove') this.removeItem(current.productId, current.size, key);
+        else if (action === 'inc') this.updateQuantity(current.productId, current.size, key, current.quantity + 1);
+        else if (action === 'dec') this.updateQuantity(current.productId, current.size, key, current.quantity - 1);
       });
     });
   }
 }
 
 function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export const cart = new CartManager();
-if (typeof window !== 'undefined') {
-  window.cart = cart;
-}
+if (typeof window !== 'undefined') window.cart = cart;

@@ -1,12 +1,16 @@
-import { API, resolveAssetPath } from './api.js';
+import { API, resolveAssetPath, formatBRL } from './api.js';
 import { cart } from './cart.js';
 import { CONFIG } from './config.js';
 
 let selectedPaymentMethod = 'pix';
+let selectedShippingMethod = 'entrega';
+let appliedCouponCode = '';
 let calculatedOrder = null;
+let storeSettings = { ...CONFIG.DEFAULT_SETTINGS };
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await applyCheckoutBranding();
+  storeSettings = await API.getSettings();
+  applyCheckoutConfig(storeSettings);
 
   if (cart.items.length === 0) {
     showEmptyCheckoutBanner();
@@ -18,14 +22,65 @@ document.addEventListener('DOMContentLoaded', async () => {
   await refreshOrderCalculations();
 });
 
-async function applyCheckoutBranding() {
-  const settings = await API.getSettings();
-  const name = settings.storeName || CONFIG.STORE_NAME;
+function applyCheckoutConfig(s) {
+  const name = s.storeName || CONFIG.STORE_NAME;
   const words = name.trim().split(/\s+/);
   document.title = `${name} | Checkout Seguro de Camisas de Time`;
   document.querySelectorAll('[data-brand-first]').forEach(el => (el.textContent = words[0] || 'DEX'));
   document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = words.slice(1).join(' ') || 'IMPORTS'));
   document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
+
+  // Frete & Retirada no local
+  const carrierEl = document.getElementById('shippingCarrierInfo');
+  if (carrierEl) {
+    carrierEl.textContent = `${s.shippingDispatchTime || ''} • ${s.shippingCarrierText || ''}`;
+  }
+  const pickupOpt = document.getElementById('pickupOptionCard');
+  if (pickupOpt) {
+    pickupOpt.style.display = s.pickupEnabled ? 'block' : 'none';
+  }
+  const pickupDetails = document.getElementById('pickupInfoDetails');
+  if (pickupDetails) {
+    pickupDetails.innerHTML = `<strong>Endereço:</strong> ${escapeHtml(s.pickupAddress || '')}<br><strong>Horário:</strong> ${escapeHtml(s.pickupHours || '')}`;
+  }
+
+  // Pagamentos configuráveis (PIX / Cartão / Parcelas / % PIX)
+  const pixCard = document.querySelector('.payment-option-card[data-method="pix"]');
+  const cardCard = document.querySelector('.payment-option-card[data-method="credit_card"]');
+  const pixPct = Number(s.pixDiscountPercent ?? 5);
+  const pixTag = document.getElementById('pixDiscountTagLabel');
+  if (pixTag) pixTag.textContent = pixPct > 0 ? `${pixPct}% de Desconto Imediato` : 'Aprovação instantânea';
+  const pixSummaryLabel = document.getElementById('summaryPixLabel');
+  if (pixSummaryLabel) pixSummaryLabel.textContent = `Desconto PIX (${pixPct}%)`;
+
+  if (pixCard && s.pixEnabled === false) pixCard.style.display = 'none';
+  if (cardCard && s.cardEnabled === false) cardCard.style.display = 'none';
+
+  if (s.pixEnabled === false && s.cardEnabled !== false) {
+    selectedPaymentMethod = 'credit_card';
+    pixCard?.classList.remove('selected');
+    cardCard?.classList.add('selected');
+    const cardRadio = cardCard?.querySelector('input[type="radio"]');
+    if (cardRadio) cardRadio.checked = true;
+    document.getElementById('pixPaymentDetails').style.display = 'none';
+    document.getElementById('cardPaymentDetails').style.display = 'block';
+  }
+
+  // Parcelas configuráveis
+  const installmentsSelect = document.getElementById('cardInstallmentsSelect');
+  if (installmentsSelect) {
+    const maxI = Math.max(1, Number(s.maxInstallments || 12));
+    const freeI = Math.min(maxI, Math.max(1, Number(s.interestFreeInstallments || 6)));
+    let opts = '';
+    for (let i = 1; i <= maxI; i++) {
+      opts += `<option value="${i}">${i}x ${i <= freeI ? 'sem juros' : 'com acréscimo'}</option>`;
+    }
+    installmentsSelect.innerHTML = opts;
+  }
+  const cardDesc = document.getElementById('cardMethodDesc');
+  if (cardDesc) {
+    cardDesc.textContent = `Parcele em até ${s.interestFreeInstallments || 6}x sem juros ou até ${s.maxInstallments || 12}x.`;
+  }
 }
 
 function showEmptyCheckoutBanner() {
@@ -49,10 +104,7 @@ function restoreSavedCustomer() {
   try {
     const saved = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.CUSTOMER) || 'null');
     if (!saved) return;
-    const setVal = (id, val) => {
-      const el = document.getElementById(id);
-      if (el && val) el.value = val;
-    };
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
     setVal('customerName', saved.name);
     setVal('customerEmail', saved.email);
     setVal('customerCpf', saved.cpf);
@@ -66,13 +118,35 @@ function restoreSavedCustomer() {
       setVal('customerCity', saved.address.city);
       setVal('customerState', saved.address.state);
     }
-  } catch {
-    // ignora
-  }
+  } catch { /* ignore */ }
 }
 
 function initCheckoutEvents() {
-  // Alternância de método de pagamento
+  // Entrega vs Retirada no Local
+  const shipCards = document.querySelectorAll('.shipping-option-card');
+  shipCards.forEach(card => {
+    card.addEventListener('click', async () => {
+      shipCards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      selectedShippingMethod = card.getAttribute('data-shipping');
+
+      const addrFields = document.getElementById('deliveryAddressFields');
+      const pickupBox = document.getElementById('pickupAddressBox');
+      const isPickup = selectedShippingMethod === 'retirada';
+      if (addrFields) addrFields.style.display = isPickup ? 'none' : 'block';
+      if (pickupBox) pickupBox.style.display = isPickup ? 'block' : 'none';
+
+      ['customerCep', 'customerStreet', 'customerNumber', 'customerNeighborhood', 'customerCity'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.required = !isPickup;
+      });
+      await refreshOrderCalculations();
+    });
+  });
+
+  // Pagamento PIX vs Cartão
   const paymentCards = document.querySelectorAll('.payment-option-card');
   paymentCards.forEach(card => {
     card.addEventListener('click', async () => {
@@ -80,37 +154,54 @@ function initCheckoutEvents() {
       card.classList.add('selected');
       const radio = card.querySelector('input[type="radio"]');
       if (radio) radio.checked = true;
-
       selectedPaymentMethod = card.getAttribute('data-method');
-
-      const pixBox = document.getElementById('pixPaymentDetails');
-      const cardBox = document.getElementById('cardPaymentDetails');
-      if (selectedPaymentMethod === 'pix') {
-        if (pixBox) pixBox.style.display = 'block';
-        if (cardBox) cardBox.style.display = 'none';
-      } else {
-        if (pixBox) pixBox.style.display = 'none';
-        if (cardBox) cardBox.style.display = 'block';
-      }
-
+      document.getElementById('pixPaymentDetails').style.display = selectedPaymentMethod === 'pix' ? 'block' : 'none';
+      document.getElementById('cardPaymentDetails').style.display = selectedPaymentMethod === 'credit_card' ? 'block' : 'none';
       await refreshOrderCalculations();
     });
   });
 
-  // Máscaras amigáveis
-  const cpfEl = document.getElementById('customerCpf');
-  cpfEl?.addEventListener('input', () => {
-    let v = cpfEl.value.replace(/\D/g, '').slice(0, 11);
-    v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-    cpfEl.value = v;
+  // Cupom de desconto
+  document.getElementById('btnApplyCoupon')?.addEventListener('click', handleApplyCoupon);
+  document.getElementById('btnRemoveCoupon')?.addEventListener('click', async () => {
+    appliedCouponCode = '';
+    const input = document.getElementById('couponCodeInput');
+    if (input) input.value = '';
+    setCouponFeedback('', '');
+    document.getElementById('btnRemoveCoupon').style.display = 'none';
+    await refreshOrderCalculations();
   });
 
-  const phoneEl = document.getElementById('customerPhone');
-  phoneEl?.addEventListener('input', () => {
-    let v = phoneEl.value.replace(/\D/g, '').slice(0, 11);
+  // Captura de carrinho abandonado quando o cliente informa contato
+  ['customerName', 'customerPhone', 'customerEmail'].forEach(id => {
+    document.getElementById(id)?.addEventListener('blur', () => {
+      const name = document.getElementById('customerName')?.value.trim();
+      const phone = document.getElementById('customerPhone')?.value.trim();
+      const email = document.getElementById('customerEmail')?.value.trim();
+      if ((phone || email) && cart.items.length) {
+        API.trackAbandonedCart({
+          name,
+          phone,
+          email,
+          items: cart.items,
+          total: calculatedOrder?.total ?? cart.getSubtotal()
+        });
+      }
+    });
+  });
+
+  // Máscaras
+  document.getElementById('customerCpf')?.addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+    v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    e.target.value = v;
+  });
+
+  document.getElementById('customerPhone')?.addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 11);
     if (v.length > 6) v = v.replace(/^(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3');
     else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
-    phoneEl.value = v;
+    e.target.value = v;
   });
 
   const cepInput = document.getElementById('customerCep');
@@ -133,107 +224,158 @@ function initCheckoutEvents() {
           document.getElementById('customerState').value = data.uf || '';
           document.getElementById('customerNumber')?.focus();
         }
-      } catch {
-        // Silencioso caso ViaCEP esteja indisponível
-      }
+      } catch { /* ignore */ }
     }
   });
 
-  // Submit do formulário
   document.getElementById('checkoutForm')?.addEventListener('submit', handleCheckoutSubmit);
-
-  // Botão fechar modal PIX
   document.getElementById('closePixModalBtn')?.addEventListener('click', () => {
     document.getElementById('pixSuccessModal')?.classList.remove('open');
   });
+}
+
+async function handleApplyCoupon() {
+  const input = document.getElementById('couponCodeInput');
+  const code = (input?.value || '').trim().toUpperCase();
+  const email = document.getElementById('customerEmail')?.value.trim() || '';
+  const baseCalc = await API.calculateCart(cart.items, selectedPaymentMethod, { shippingMethod: selectedShippingMethod });
+  const check = API.validateCoupon(code, baseCalc.subtotal, email);
+
+  if (!check.valid) {
+    appliedCouponCode = '';
+    setCouponFeedback(check.error, 'error');
+    document.getElementById('btnRemoveCoupon').style.display = 'none';
+    await refreshOrderCalculations();
+    return;
+  }
+
+  appliedCouponCode = check.coupon.code;
+  const msg = check.freeShipping
+    ? `Cupom ${check.coupon.code} aplicado: FRETE GRÁTIS!`
+    : `Cupom ${check.coupon.code} aplicado: -${formatBRL(check.discount)} de desconto!`;
+  setCouponFeedback(msg, 'success');
+  document.getElementById('btnRemoveCoupon').style.display = 'inline-flex';
+  await refreshOrderCalculations();
+}
+
+function setCouponFeedback(text, type) {
+  const el = document.getElementById('couponFeedbackMsg');
+  if (!el) return;
+  if (!text) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  el.style.display = 'block';
+  el.textContent = text;
+  el.className = `coupon-feedback ${type}`;
 }
 
 async function refreshOrderCalculations() {
   const summaryItems = document.getElementById('checkoutSummaryItems');
   const subtotalEl = document.getElementById('summarySubtotal');
   const shippingEl = document.getElementById('summaryShipping');
+  const couponRow = document.getElementById('summaryCouponRow');
+  const couponLabel = document.getElementById('summaryCouponLabel');
+  const couponVal = document.getElementById('summaryCouponValue');
   const discountRow = document.getElementById('summaryDiscountRow');
   const discountEl = document.getElementById('summaryDiscount');
   const totalEl = document.getElementById('summaryTotal');
 
   if (summaryItems) {
-    summaryItems.innerHTML = cart.items
-      .map(it => {
-        const imgSrc = resolveAssetPath(it.image, 0);
-        return `
-        <div class="summary-product-item">
-          <img src="${imgSrc}" alt="${escapeHtml(it.name)}" class="summary-product-img" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
-          <div class="summary-product-details">
-            <span class="summary-product-name">${escapeHtml(it.name)}</span>
-            <span class="summary-product-meta">Tam: ${escapeHtml(it.size)} • Qtd: ${it.quantity}</span>
-          </div>
-          <span class="summary-product-price">R$ ${(it.price * it.quantity).toFixed(2).replace('.', ',')}</span>
+    summaryItems.innerHTML = cart.items.map(it => `
+      <div class="summary-product-item">
+        <img src="${resolveAssetPath(it.image, 0)}" alt="${escapeHtml(it.name)}" class="summary-product-img" onerror="this.src='${CONFIG.PLACEHOLDER_IMAGE}'" />
+        <div class="summary-product-details">
+          <span class="summary-product-name">${escapeHtml(it.name)}</span>
+          <span class="summary-product-meta">Tam: ${escapeHtml(it.size)} • Qtd: ${it.quantity}</span>
         </div>
-      `;
-      })
-      .join('');
+        <span class="summary-product-price">${formatBRL(it.price * it.quantity)}</span>
+      </div>
+    `).join('');
   }
 
-  try {
-    calculatedOrder = await API.calculateCart(cart.items, selectedPaymentMethod);
+  const email = document.getElementById('customerEmail')?.value.trim() || '';
+  calculatedOrder = await API.calculateCart(cart.items, selectedPaymentMethod, {
+    couponCode: appliedCouponCode,
+    shippingMethod: selectedShippingMethod,
+    customerEmail: email
+  });
 
-    if (subtotalEl) subtotalEl.textContent = `R$ ${calculatedOrder.subtotal.toFixed(2).replace('.', ',')}`;
-    if (shippingEl) {
-      shippingEl.textContent =
-        calculatedOrder.shipping === 0
-          ? 'GRÁTIS'
-          : `R$ ${calculatedOrder.shipping.toFixed(2).replace('.', ',')}`;
-      shippingEl.classList.toggle('free', calculatedOrder.shipping === 0);
+  if (subtotalEl) subtotalEl.textContent = formatBRL(calculatedOrder.subtotal);
+  if (shippingEl) {
+    if (selectedShippingMethod === 'retirada') {
+      shippingEl.textContent = 'RETIRADA GRÁTIS';
+      shippingEl.classList.add('free');
+    } else if (calculatedOrder.shipping === 0) {
+      shippingEl.textContent = calculatedOrder.couponFreeShipping ? 'GRÁTIS (CUPOM)' : 'GRÁTIS';
+      shippingEl.classList.add('free');
+    } else {
+      shippingEl.textContent = formatBRL(calculatedOrder.shipping);
+      shippingEl.classList.remove('free');
     }
-
-    if (discountRow && discountEl) {
-      if (calculatedOrder.discount > 0) {
-        discountRow.style.display = 'flex';
-        discountEl.textContent = `- R$ ${calculatedOrder.discount.toFixed(2).replace('.', ',')}`;
-      } else {
-        discountRow.style.display = 'none';
-      }
-    }
-
-    if (totalEl) totalEl.textContent = `R$ ${calculatedOrder.total.toFixed(2).replace('.', ',')}`;
-  } catch (err) {
-    console.error('Falha ao calcular resumo:', err);
   }
+
+  if (couponRow && couponVal && couponLabel) {
+    if (calculatedOrder.couponCode && (calculatedOrder.couponDiscount > 0 || calculatedOrder.couponFreeShipping)) {
+      couponRow.style.display = 'flex';
+      couponLabel.textContent = `Cupom (${calculatedOrder.couponCode})`;
+      couponVal.textContent = calculatedOrder.couponFreeShipping
+        ? 'Frete Grátis'
+        : `- ${formatBRL(calculatedOrder.couponDiscount)}`;
+    } else {
+      couponRow.style.display = 'none';
+    }
+  }
+
+  if (discountRow && discountEl) {
+    if (calculatedOrder.discount > 0) {
+      discountRow.style.display = 'flex';
+      discountEl.textContent = `- ${formatBRL(calculatedOrder.discount)}`;
+    } else {
+      discountRow.style.display = 'none';
+    }
+  }
+
+  if (totalEl) totalEl.textContent = formatBRL(calculatedOrder.total);
 }
 
 async function handleCheckoutSubmit(e) {
   e.preventDefault();
-
   const submitBtn = document.getElementById('btnSubmitOrder');
   const btnOriginalText = submitBtn.innerHTML;
+  const isPickup = selectedShippingMethod === 'retirada';
 
   const customer = {
     name: document.getElementById('customerName').value.trim(),
     email: document.getElementById('customerEmail').value.trim(),
     phone: document.getElementById('customerPhone').value.trim(),
     cpf: document.getElementById('customerCpf').value.trim(),
-    address: {
-      cep: document.getElementById('customerCep').value.trim(),
-      street: document.getElementById('customerStreet').value.trim(),
-      number: document.getElementById('customerNumber').value.trim(),
-      complement: document.getElementById('customerComplement')?.value.trim() || '',
-      neighborhood: document.getElementById('customerNeighborhood').value.trim(),
-      city: document.getElementById('customerCity').value.trim(),
-      state: document.getElementById('customerState')?.value.trim() || ''
-    }
+    address: isPickup
+      ? { cep: '', street: 'Retirada no Local', number: '-', complement: storeSettings.pickupAddress, neighborhood: '', city: 'Retirada em loja', state: '' }
+      : {
+          cep: document.getElementById('customerCep').value.trim(),
+          street: document.getElementById('customerStreet').value.trim(),
+          number: document.getElementById('customerNumber').value.trim(),
+          complement: document.getElementById('customerComplement')?.value.trim() || '',
+          neighborhood: document.getElementById('customerNeighborhood').value.trim(),
+          city: document.getElementById('customerCity').value.trim(),
+          state: document.getElementById('customerState')?.value.trim() || ''
+        }
   };
 
-  if (!customer.name || !customer.email || !customer.address.street) {
-    alert('Por favor, preencha os campos obrigatórios de identificação e endereço.');
+  if (!customer.name || !customer.email || (!isPickup && !customer.address.street)) {
+    alert('Por favor, preencha os campos obrigatórios.');
     return;
   }
 
-  // Salva dados do cliente para próximas visitas
   localStorage.setItem(CONFIG.STORAGE_KEYS.CUSTOMER, JSON.stringify(customer));
 
   const payload = {
     customer,
     paymentMethod: selectedPaymentMethod,
+    shippingMethod: selectedShippingMethod,
+    couponCode: appliedCouponCode,
     items: cart.items.map(i => ({
       productId: i.productId,
       name: i.name,
@@ -251,7 +393,6 @@ async function handleCheckoutSubmit(e) {
     submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Processando Pedido...`;
 
     const result = await API.createCheckoutSession(payload);
-
     if (result.success) {
       localStorage.setItem(CONFIG.STORAGE_KEYS.LAST_ORDER, JSON.stringify(result));
       cart.clear();
@@ -263,10 +404,6 @@ async function handleCheckoutSubmit(e) {
       } else {
         window.location.href = 'pedido-sucesso.html';
       }
-    } else {
-      alert(`Erro: ${result.error || 'Não foi possível gerar a cobrança.'}`);
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = btnOriginalText;
     }
   } catch (err) {
     alert(`Erro ao processar pagamento: ${err.message}`);
@@ -286,46 +423,30 @@ function showPixModal(orderResult) {
 
   if (qrImg) {
     qrImg.src = orderResult.pix.qrCodeImage;
-    qrImg.onerror = () => {
-      qrImg.src = CONFIG.PLACEHOLDER_IMAGE;
-    };
+    qrImg.onerror = () => { qrImg.src = CONFIG.PLACEHOLDER_IMAGE; };
   }
   if (copyInput) copyInput.value = orderResult.pix.copyAndPaste;
-  if (amountEl) amountEl.textContent = `R$ ${Number(orderResult.total).toFixed(2).replace('.', ',')}`;
+  if (amountEl) amountEl.textContent = formatBRL(orderResult.total);
   if (receiverEl) receiverEl.textContent = orderResult.pix.receiver || 'DEX IMPORTS';
-  if (simBadge) {
-    simBadge.textContent = orderResult.pix.simulationNotice || 'Pagamento simulado — prévia';
-  }
+  if (simBadge) simBadge.textContent = orderResult.pix.simulationNotice || 'Pagamento simulado — prévia';
 
   if (copyBtn) {
     copyBtn.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(copyInput.value);
-      } catch {
-        copyInput.select();
-        document.execCommand('copy');
-      }
+      try { await navigator.clipboard.writeText(copyInput.value); }
+      catch { copyInput.select(); document.execCommand('copy'); }
       copyBtn.innerHTML = `<i class="fa-solid fa-check"></i> Copiado!`;
-      setTimeout(() => {
-        copyBtn.innerHTML = `<i class="fa-solid fa-copy"></i> Copiar Código PIX`;
-      }, 2500);
+      setTimeout(() => { copyBtn.innerHTML = `<i class="fa-solid fa-copy"></i> Copiar Código PIX`; }, 2500);
     };
   }
 
   const btnGoSuccess = document.getElementById('btnPixFinished');
   if (btnGoSuccess) {
-    btnGoSuccess.onclick = () => {
-      window.location.href = 'pedido-sucesso.html';
-    };
+    btnGoSuccess.onclick = () => { window.location.href = 'pedido-sucesso.html'; };
   }
 
   modal?.classList.add('open');
 }
 
 function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
