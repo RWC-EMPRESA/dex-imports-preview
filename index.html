@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEX IMPORTS | Loja Oficial de Camisas de Time &amp; Mantos Importados</title>
+  <meta name="description" content="DEX IMPORTS: as melhores camisas de time tailandesas 1:1, clubes do Brasileirão, europeus, seleções e mantos retrô com personalização e desconto no PIX.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Barra de Notificação Superior -->
+  <div class="top-notice-bar">
+    ⚡ <span id="topNoticeText">FRETE GRÁTIS ACIMA DE R$ 249,90 + 5% DE DESCONTO NO PIX | PERSONALIZAÇÃO GRÁTIS!</span>
+  </div>
+
+  <!-- Header / Navbar Principal -->
+  <header class="header-navbar">
+    <div class="container nav-wrapper">
+
+      <div class="nav-left-group">
+        <button type="button" class="btn-mobile-menu" id="btnMobileMenu" aria-label="Abrir menu">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Logo DEX IMPORTS -->
+        <a href="index.html" class="brand-logo-sports">
+          <div class="brand-badge">
+            <span class="brand-first" data-brand-first>DEX</span>
+            <span class="brand-rest" data-brand-rest>IMPORTS</span>
+          </div>
+          <span class="brand-status">Loja online</span>
+        </a>
+      </div>
+
+      <!-- Menu de Navegação Desktop -->
+      <nav aria-label="Menu principal">
+        <ul class="nav-menu-links">
+          <li><a href="index.html" class="active" data-filter-trigger="todos">Início</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="brasileirao">Clubes</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="selecoes">Seleções</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="pronta-entrega">Pronta Entrega</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="retro">Retrô</a></li>
+          <li><a href="#ligas">Ligas</a></li>
+        </ul>
+      </nav>
+
+      <!-- Ações Direita (Busca & Sacola) -->
+      <div class="nav-actions-right">
+        <button type="button" class="btn-icon-nav" id="btnSearchTrigger" title="Buscar mantos" aria-label="Buscar mantos">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+
+        <button type="button" class="btn-icon-nav" id="openCartBtn" title="Minha Sacola" aria-label="Minha Sacola">
+          <i class="fa-solid fa-bag-shopping"></i>
+          <span class="cart-counter-badge" id="cartBadgeCount" style="display: none;">0</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Gaveta Menu Mobile -->
+  <div class="cart-overlay" id="mobileNavOverlay"></div>
+  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Menu mobile">
+    <div class="cart-drawer-header">
+      <div class="brand-badge">
+        <span class="brand-first" data-brand-first>DEX</span>
+        <span class="brand-rest" data-brand-rest>IMPORTS</span>
+      </div>
+      <button type="button" class="btn-close-drawer" id="closeMobileNavBtn" aria-label="Fechar menu">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <ul class="mobile-nav-list">
+      <li><a href="#lancamentos" data-filter-trigger="todos"><i class="fa-solid fa-house"></i> Início / Todos os Mantos</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="brasileirao"><i class="fa-solid fa-futbol"></i> Brasileirão Série A</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="premier"><i class="fa-solid fa-trophy"></i> Premier League</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="laliga"><i class="fa-solid fa-star"></i> La Liga Espanhola</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="champions"><i class="fa-solid fa-award"></i> Champions League</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="selecoes"><i class="fa-solid fa-earth-americas"></i> Seleções Mundiais</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="pronta-entrega"><i class="fa-solid fa-bolt"></i> Pronta Entrega</a></li>
+      <li><a href="#lancamentos" data-filter-trigger="retro"><i class="fa-solid fa-clock-rotate-left"></i> Mantos Retrô</a></li>
+      <li><a href="admin/login/"><i class="fa-solid fa-sliders"></i> Painel Administrativo</a></li>
+    </ul>
+  </aside>
+
+  <main class="container">
+
+    <!-- Hero Banner Esportivo DEX IMPORTS -->
+    <section class="hero-sports-banner">
+      <div class="hero-sports-content">
+        <div class="hero-sports-badge">
+          <i class="fa-solid fa-fire"></i> <span id="heroBadgeText">DEX IMPORTS • MANTOS IMPORTADOS 1:1</span>
+        </div>
+        <h1 class="hero-sports-title">
+          <span id="heroTitleLine1">VISTA O MANTO</span><br>
+          <span class="neon-glow" id="heroTitleLine2">DO SEU TIME</span>
+        </h1>
+        <p class="hero-sports-subtitle" id="heroSubtitleText">
+          As melhores camisas de time tailandesas 1:1 com qualidade premium, descontos no PIX e personalização com nome e número oficial.
+        </p>
+        <a href="#lancamentos" class="btn-sports-cta">
+          <i class="fa-solid fa-cart-shopping"></i> Garanta Já o Seu!
+        </a>
+      </div>
+      <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop&q=80" alt="Estádio e Mantos DEX IMPORTS" class="hero-bg-visual" onerror="this.src='assets/dex-placeholder.svg'" />
+    </section>
+
+    <!-- Barra de Benefícios e Confiança -->
+    <section class="benefits-grid">
+      <div class="benefit-card">
+        <i class="fa-solid fa-truck-fast"></i>
+        <div>
+          <h4>Envio Para Todo o Brasil</h4>
+          <p>Com código de rastreamento</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <i class="fa-solid fa-credit-card"></i>
+        <div>
+          <h4>Parcele em até 12x</h4>
+          <p>Ou 6x sem juros no cartão</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <i class="fa-solid fa-shield-halved"></i>
+        <div>
+          <h4>Compra 100% Segura</h4>
+          <p>Criptografia SSL ponta a ponta</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <i class="fa-brands fa-whatsapp"></i>
+        <div>
+          <h4>Atendimento Especial</h4>
+          <p>Suporte direto no WhatsApp</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEÇÃO LANÇAMENTOS & FILTRO POR CAMPEONATO
+         ======================================================== -->
+    <section id="lancamentos" class="carousel-wrapper">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 id="catalogSectionTitle">Lançamentos</h2>
+          <p class="section-subtitle" id="catalogSectionSubtitle">As camisas mais procuradas da semana com personalização grátis e 5% OFF no PIX.</p>
+        </div>
+        <div class="carousel-controls">
+          <button type="button" class="carousel-btn" id="btnCarouselPrev" title="Anterior" aria-label="Anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="carousel-btn" id="btnCarouselNext" title="Próximo" aria-label="Próximo">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros por Campeonato / Coleção -->
+      <div class="league-filters-row" role="tablist" aria-label="Filtrar por campeonato">
+        <button type="button" class="league-filter-pill active" data-filter="todos">Todos</button>
+        <button type="button" class="league-filter-pill" data-filter="brasileirao">Brasileirão</button>
+        <button type="button" class="league-filter-pill" data-filter="premier">Premier League</button>
+        <button type="button" class="league-filter-pill" data-filter="laliga">La Liga</button>
+        <button type="button" class="league-filter-pill" data-filter="champions">Champions League</button>
+        <button type="button" class="league-filter-pill" data-filter="selecoes">Seleções</button>
+        <button type="button" class="league-filter-pill" data-filter="pronta-entrega">Pronta Entrega</button>
+        <button type="button" class="league-filter-pill" data-filter="retro">Retrô</button>
+      </div>
+
+      <!-- Banner de Filtro Ativo -->
+      <div class="active-filter-banner" id="activeFilterBanner" style="display: none;">
+        <span id="activeFilterText"></span>
+        <button type="button" class="btn-clear-filter" id="btnClearFilter">
+          <i class="fa-solid fa-xmark"></i> Limpar filtro
+        </button>
+      </div>
+
+      <!-- Container do Carrossel de Camisas de Time -->
+      <div class="carousel-track-container" id="lancamentosTrackContainer">
+        <div class="carousel-track" id="lancamentosTrack">
+          <!-- Cards renderizados dinamicamente via store.js -->
+        </div>
+      </div>
+
+      <!-- Barra de Progresso do Carrossel -->
+      <div class="slider-progress-bar">
+        <div class="slider-progress-fill" id="lancamentosProgressFill"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEÇÃO: COMPRE POR TIME (ESCUDOS CIRCULARES DAS LIGAS)
+         ======================================================== -->
+    <section id="compre-por-time" style="margin-bottom: 50px;">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2>Compre por Time</h2>
+          <p class="section-subtitle">Separamos os clubes das melhores ligas para você escolher rápido:</p>
+        </div>
+        <div class="carousel-controls">
+          <button type="button" class="carousel-btn" id="btnTeamsPrev" title="Anterior" aria-label="Anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="carousel-btn" id="btnTeamsNext" title="Próximo" aria-label="Próximo">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="teams-tabs-row">
+        <button type="button" class="team-tab-pill active" data-league="selecoes">Seleções Mundiais</button>
+        <button type="button" class="team-tab-pill" data-league="brasileirao">Brasileirão Série A</button>
+        <button type="button" class="team-tab-pill" data-league="premier">Grandes Europeus</button>
+      </div>
+
+      <div class="teams-shields-carousel" id="teamsShieldsCarousel">
+        <div class="teams-shields-track" id="teamsShieldsTrack"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEÇÃO: COMPRE POR CATEGORIA
+         ======================================================== -->
+    <section id="categorias" style="margin-bottom: 50px;">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2>Compre por Categoria</h2>
+          <p class="section-subtitle">Explore as coleções exclusivas da DEX IMPORTS:</p>
+        </div>
+      </div>
+
+      <div class="category-banners-track">
+        <div class="category-banner-card">
+          <img src="assets/jerseys/flamengo-home.jpg" alt="Pronta Entrega" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="category-banner-content">
+            <h3 class="category-banner-title">Pronta Entrega</h3>
+            <a href="#lancamentos" data-filter-trigger="pronta-entrega" class="btn-banner-link">Ver Coleção →</a>
+          </div>
+        </div>
+
+        <div class="category-banner-card">
+          <img src="assets/jerseys/retro-classic.jpg" alt="Mantos Retrô" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="category-banner-content">
+            <h3 class="category-banner-title">Mantos Retrô</h3>
+            <a href="#lancamentos" data-filter-trigger="retro" class="btn-banner-link">Ver Coleção →</a>
+          </div>
+        </div>
+
+        <div class="category-banner-card">
+          <img src="assets/jerseys/brasil-home.jpg" alt="Seleções Mundiais" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="category-banner-content">
+            <h3 class="category-banner-title">Seleções Mundiais</h3>
+            <a href="#lancamentos" data-filter-trigger="selecoes" class="btn-banner-link">Ver Coleção →</a>
+          </div>
+        </div>
+
+        <div class="category-banner-card">
+          <img src="assets/jerseys/real-madrid-home.jpg" alt="Champions League" class="category-banner-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="category-banner-content">
+            <h3 class="category-banner-title">Clubes Europeus</h3>
+            <a href="#lancamentos" data-filter-trigger="champions" class="btn-banner-link">Ver Coleção →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEÇÃO: LIGAS / CAMPEONATOS
+         ======================================================== -->
+    <section id="ligas" style="margin-bottom: 60px;">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2>Ligas &amp; Campeonatos</h2>
+          <p class="section-subtitle">Escolha o campeonato e filtre todos os times disponíveis:</p>
+        </div>
+      </div>
+
+      <div class="leagues-banners-grid">
+        <div class="league-card">
+          <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80" alt="Brasileirão Série A" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="league-card-content">
+            <h3 class="league-title">Brasileirão Série A</h3>
+            <a href="#lancamentos" data-filter-trigger="brasileirao" class="btn-league-link">Ver o Manto →</a>
+          </div>
+        </div>
+
+        <div class="league-card">
+          <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=600&auto=format&fit=crop&q=80" alt="Premier League" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="league-card-content">
+            <h3 class="league-title">Premier League</h3>
+            <a href="#lancamentos" data-filter-trigger="premier" class="btn-league-link">Ver o Manto →</a>
+          </div>
+        </div>
+
+        <div class="league-card">
+          <img src="https://images.unsplash.com/photo-1577223625816-7546f13df25d?w=600&auto=format&fit=crop&q=80" alt="La Liga Espanhola" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="league-card-content">
+            <h3 class="league-title">La Liga Espanhola</h3>
+            <a href="#lancamentos" data-filter-trigger="laliga" class="btn-league-link">Ver o Manto →</a>
+          </div>
+        </div>
+
+        <div class="league-card">
+          <img src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=600&auto=format&fit=crop&q=80" alt="Champions League" class="league-card-bg" onerror="this.src='assets/dex-placeholder.svg'" />
+          <div class="category-banner-overlay"></div>
+          <div class="league-card-content">
+            <h3 class="league-title">Champions League</h3>
+            <a href="#lancamentos" data-filter-trigger="champions" class="btn-league-link">Ver o Manto →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé DEX IMPORTS -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <div class="brand-badge" style="width: fit-content; margin-bottom: 12px;">
+          <span class="brand-first" data-brand-first>DEX</span>
+          <span class="brand-rest" data-brand-rest>IMPORTS</span>
+        </div>
+        <p class="footer-desc">
+          Loja especializada em camisas de time importadas 1:1 com qualidade premium, envio rastreado para todo o Brasil e personalização oficial.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Campeonatos</h4>
+        <ul class="footer-links">
+          <li><a href="#lancamentos" data-filter-trigger="brasileirao">Brasileirão Série A</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="premier">Premier League</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="laliga">La Liga Espanhola</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="selecoes">Seleções Mundiais</a></li>
+          <li><a href="#lancamentos" data-filter-trigger="retro">Mantos Retrô</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Atendimento</h4>
+        <ul class="footer-links">
+          <li>
+            <a href="https://wa.me/5511999999999" data-whatsapp-link target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-whatsapp" style="color: var(--color-neon);"></i>
+              <span id="footerWhatsappText">(11) 99999-9999</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://instagram.com/deximports" data-instagram-link target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-instagram" style="color: var(--color-neon);"></i>
+              <span id="footerInstagramText">@deximports</span>
+            </a>
+          </li>
+          <li><span><i class="fa-solid fa-clock" style="color: var(--color-neon);"></i> Seg a Sáb • 09h às 20h</span></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Pagamento &amp; Acesso</h4>
+        <div class="footer-pay-badges">
+          <span><i class="fa-brands fa-pix"></i> PIX (-5%)</span>
+          <span><i class="fa-solid fa-credit-card"></i> Até 12x</span>
+          <span><i class="fa-solid fa-lock"></i> SSL Seguro</span>
+        </div>
+        <a href="admin/login/" class="footer-admin-link">
+          <i class="fa-solid fa-sliders"></i> Painel Administrativo
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© 2026 <strong data-store-name>DEX IMPORTS</strong>. Todos os direitos reservados.</span>
+        <span class="preview-pill-footer">Prévia navegável • Pagamentos em modo simulação</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão Flutuante do WhatsApp -->
+  <a href="https://wa.me/5511999999999" data-whatsapp-link target="_blank" rel="noopener noreferrer" class="whatsapp-float-btn" title="Chame no WhatsApp" aria-label="Chame no WhatsApp">
+    <i class="fa-brands fa-whatsapp"></i>
+  </a>
+
+  <!-- Modal de Busca -->
+  <div class="modal-overlay" id="searchOverlayModal">
+    <div class="modal-box search-modal-box">
+      <button type="button" class="btn-close-modal" id="closeSearchModalBtn" aria-label="Fechar busca">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 14px;">Buscar Mantos na <span data-store-name>DEX IMPORTS</span></h3>
+      <form id="storeSearchForm" class="search-modal-form">
+        <input type="text" id="storeSearchInput" class="form-control" placeholder="Ex: Flamengo, Palmeiras, Real Madrid, Brasil, Retrô..." />
+        <button type="submit" class="btn-buy-jersey" style="width: auto; padding: 0 22px;">
+          <i class="fa-solid fa-magnifying-glass"></i> Buscar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Detalhes do Produto -->
+  <div class="modal-overlay" id="productDetailModal">
+    <div class="modal-box product-detail-modal-box">
+      <button type="button" class="btn-close-modal" id="closeProductModalBtn" aria-label="Fechar detalhes">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div id="productDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- Gaveta Lateral da Sacola -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Sua sacola">
+    <div class="cart-drawer-header">
+      <h3><i class="fa-solid fa-bag-shopping"></i> Sua Sacola</h3>
+      <button type="button" class="btn-close-drawer" id="closeCartBtn" aria-label="Fechar sacola">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="shipping-progress-container">
+      <p class="shipping-progress-text" id="freeShippingText">Faltam R$ 249,90 para FRETE GRÁTIS!</p>
+      <div class="shipping-progress-bar-bg">
+        <div class="shipping-progress-bar-fill" id="freeShippingBar"></div>
+      </div>
+    </div>
+
+    <div class="cart-items-body" id="cartItemsContainer"></div>
+
+    <div class="cart-empty-state" id="cartEmptyState" style="display: none; flex-direction: column; align-items: center; text-align: center; padding: 40px 20px; color: var(--text-muted);">
+      <i class="fa-solid fa-shirt" style="font-size: 40px; margin-bottom: 12px; color: var(--text-light);"></i>
+      <h4>Sua sacola está vazia</h4>
+      <p style="font-size: 13px; margin-top: 4px;">Escolha o manto do seu time do coração!</p>
+    </div>
+
+    <div class="cart-drawer-footer" id="cartFooter">
+      <div class="cart-subtotal-row">
+        <span>Subtotal</span>
+        <span id="cartSubtotalValue">R$ 0,00</span>
+      </div>
+      <p style="font-size: 11px; color: var(--text-muted);">Frete e desconto de 5% no PIX calculados no checkout.</p>
+      <a href="checkout.html" class="btn-checkout-drawer">
+        <i class="fa-solid fa-lock"></i> Fechar Pedido Seguro
+      </a>
+    </div>
+  </aside>
+
+  <script type="module" src="js/store.js"></script>
+</body>
+</html>

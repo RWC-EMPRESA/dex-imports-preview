@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEX IMPORTS | Pedido Confirmado</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body style="background-color: var(--bg-subtle);">
+
+  <header class="checkout-header">
+    <div class="container checkout-header-inner" style="justify-content: center;">
+      <a href="index.html" class="brand-logo-sports">
+        <div class="brand-badge">
+          <span class="brand-first" data-brand-first>DEX</span>
+          <span class="brand-rest" data-brand-rest>IMPORTS</span>
+        </div>
+        <span class="brand-status" style="color: #fff; font-size: 11px;">CAMISAS DE TIME</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 680px; padding: 36px 20px 60px;">
+    <div class="checkout-card" style="text-align: center; padding: 36px 24px;">
+
+      <div id="simNoticeTag" class="pix-sim-alert" style="margin: 0 auto 18px; width: fit-content;">
+        <i class="fa-solid fa-flask"></i>
+        <span>Pagamento simulado — prévia</span>
+      </div>
+
+      <div class="success-check-circle">
+        <i class="fa-solid fa-check"></i>
+      </div>
+
+      <h1 style="font-size: 26px; font-weight: 900; margin-bottom: 8px;">Pedido Realizado com Sucesso!</h1>
+      <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">
+        Obrigado por comprar na <strong data-store-name>DEX IMPORTS</strong>! O pedido já aparece automaticamente no Painel Administrativo.
+      </p>
+
+      <div class="success-details-box">
+        <div class="success-detail-row">
+          <span>Código do Pedido:</span>
+          <strong id="displayOrderId" style="font-family: monospace; font-size: 15px;">DEX-2026-DEMO</strong>
+        </div>
+        <div class="success-detail-row">
+          <span>Cliente:</span>
+          <strong id="displayCustomerName">Cliente DEX IMPORTS</strong>
+        </div>
+        <div class="success-detail-row">
+          <span>Forma de Pagamento:</span>
+          <strong id="displayPaymentMethod">PIX (Simulação)</strong>
+        </div>
+        <div class="success-detail-row">
+          <span>Valor Total:</span>
+          <strong id="displayOrderTotal" style="color: var(--color-neon-hover); font-size: 16px;">R$ 0,00</strong>
+        </div>
+        <div class="success-detail-row">
+          <span>Status:</span>
+          <strong style="color: #059669;"><i class="fa-solid fa-circle-check"></i> Pedido Recebido (Prévia)</strong>
+        </div>
+      </div>
+
+      <div id="displayOrderItems" class="success-items-list"></div>
+
+      <div style="text-align: left; margin-bottom: 28px;">
+        <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 12px;">Próximos passos na loja real</h4>
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-muted);">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-envelope" style="color: #000;"></i>
+            <span>Confirmação automática do pagamento via gateway oficial.</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-box-open" style="color: #000;"></i>
+            <span>Separação e conferência dos mantos pela equipe DEX IMPORTS.</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-brands fa-whatsapp" style="color: #059669;"></i>
+            <span>Envio do código de rastreamento direto no WhatsApp do cliente.</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <a href="index.html" class="btn-checkout-submit" style="width: auto; padding: 13px 24px; text-decoration: none;">
+          <i class="fa-solid fa-bag-shopping"></i> Voltar para a Loja
+        </a>
+        <a href="admin/" class="btn-secondary-outline" style="padding: 13px 22px;">
+          <i class="fa-solid fa-sliders"></i> Ver no Painel Admin
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <script type="module">
+    import { CONFIG } from './js/config.js';
+    import { API } from './js/api.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const settings = await API.getSettings();
+      const name = settings.storeName || CONFIG.STORE_NAME;
+      const words = name.trim().split(/\s+/);
+      document.title = `${name} | Pedido Confirmado`;
+      document.querySelectorAll('[data-brand-first]').forEach(el => (el.textContent = words[0] || 'DEX'));
+      document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = words.slice(1).join(' ') || 'IMPORTS'));
+      document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
+
+      try {
+        const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_ORDER);
+        if (!raw) return;
+        const order = JSON.parse(raw);
+
+        if (order.orderId) {
+          document.getElementById('displayOrderId').textContent = order.orderId;
+        }
+        const customerName = order.orderData?.customer?.name;
+        if (customerName) {
+          document.getElementById('displayCustomerName').textContent = customerName;
+        }
+        const pm = order.paymentMethod === 'credit_card' ? 'Cartão de Crédito (Simulação)' : 'PIX (Simulação)';
+        document.getElementById('displayPaymentMethod').textContent = pm;
+
+        const total = Number(order.total ?? order.orderData?.pricing?.total ?? 0);
+        document.getElementById('displayOrderTotal').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+
+        const items = order.orderData?.items || order.orderData?.pricing?.verifiedItems || [];
+        const listEl = document.getElementById('displayOrderItems');
+        if (listEl && items.length > 0) {
+          listEl.innerHTML = items.map(it => `
+            <div class="success-item-row">
+              <span><strong>${it.quantity}x</strong> ${it.name} <em>(Tam. ${it.size})</em></span>
+              <strong>R$ ${(Number(it.price) * Number(it.quantity)).toFixed(2).replace('.', ',')}</strong>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.warn('Erro ao carregar resumo do último pedido:', e);
+      }
+    });
+  </script>
+</body>
+</html>

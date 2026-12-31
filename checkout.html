@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEX IMPORTS | Checkout Seguro de Camisas de Time</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body style="background-color: var(--bg-subtle);">
+
+  <!-- Header Checkout DEX IMPORTS -->
+  <header class="checkout-header">
+    <div class="container checkout-header-inner">
+      <a href="index.html" class="brand-logo-sports">
+        <div class="brand-badge">
+          <span class="brand-first" data-brand-first>DEX</span>
+          <span class="brand-rest" data-brand-rest>IMPORTS</span>
+        </div>
+        <span class="brand-status" style="color: #fff; font-size: 11px;">CHECKOUT SEGURO</span>
+      </a>
+
+      <div class="checkout-ssl-badge">
+        <i class="fa-solid fa-lock"></i>
+        <span>Ambiente Protegido SSL</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Aviso Claro de Prévia Simulada -->
+  <div class="preview-sim-banner">
+    <div class="container preview-sim-banner-inner">
+      <i class="fa-solid fa-circle-info"></i>
+      <span><strong>Pagamento simulado — prévia:</strong> nenhuma cobrança real será feita durante o teste da loja.</span>
+    </div>
+  </div>
+
+  <main class="container checkout-page-container">
+    <div class="checkout-back-row">
+      <a href="index.html" class="checkout-back-link">
+        <i class="fa-solid fa-arrow-left"></i> Voltar para a loja
+      </a>
+    </div>
+
+    <div class="checkout-grid-layout">
+
+      <!-- Coluna da Esquerda: Formulário em Etapas -->
+      <form id="checkoutForm">
+
+        <!-- Etapa 1: Identificação -->
+        <div class="checkout-card">
+          <div class="checkout-card-header">
+            <span class="step-num">1</span>
+            <h3>Dados Pessoais</h3>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerName">Nome Completo *</label>
+              <input type="text" id="customerName" class="form-control" placeholder="Ex: Rafael Souza" required>
+            </div>
+            <div class="form-group">
+              <label for="customerEmail">E-mail para Confirmação *</label>
+              <input type="email" id="customerEmail" class="form-control" placeholder="seuemail@exemplo.com" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerCpf">CPF *</label>
+              <input type="text" id="customerCpf" class="form-control" placeholder="000.000.000-00" maxlength="14" required>
+            </div>
+            <div class="form-group">
+              <label for="customerPhone">Celular / WhatsApp *</label>
+              <input type="tel" id="customerPhone" class="form-control" placeholder="(11) 99999-9999" maxlength="15" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Etapa 2: Endereço -->
+        <div class="checkout-card">
+          <div class="checkout-card-header">
+            <span class="step-num">2</span>
+            <h3>Endereço de Entrega</h3>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerCep">CEP *</label>
+              <input type="text" id="customerCep" class="form-control" placeholder="00000-000" maxlength="9" required>
+            </div>
+            <div class="form-group">
+              <label for="customerStreet">Rua / Avenida *</label>
+              <input type="text" id="customerStreet" class="form-control" placeholder="Nome da rua" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerNumber">Número *</label>
+              <input type="text" id="customerNumber" class="form-control" placeholder="123" required>
+            </div>
+            <div class="form-group">
+              <label for="customerComplement">Complemento</label>
+              <input type="text" id="customerComplement" class="form-control" placeholder="Apto 42, Bloco B">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerNeighborhood">Bairro *</label>
+              <input type="text" id="customerNeighborhood" class="form-control" placeholder="Bairro" required>
+            </div>
+            <div class="form-group">
+              <label for="customerCity">Cidade *</label>
+              <input type="text" id="customerCity" class="form-control" placeholder="São Paulo" required>
+            </div>
+          </div>
+          <input type="hidden" id="customerState">
+        </div>
+
+        <!-- Etapa 3: Forma de Pagamento -->
+        <div class="checkout-card">
+          <div class="checkout-card-header">
+            <span class="step-num">3</span>
+            <h3>Forma de Pagamento</h3>
+            <span class="sim-pill-inline">Pagamento simulado — prévia</span>
+          </div>
+
+          <div class="payment-methods-grid">
+            <div class="payment-option-card selected" data-method="pix">
+              <div class="payment-option-header">
+                <input type="radio" name="payment" value="pix" checked>
+                <i class="fa-brands fa-pix pix-green"></i>
+                <span>PIX Instantâneo</span>
+              </div>
+              <span class="discount-tag">5% de Desconto Imediato</span>
+              <p class="payment-desc">Aprovação rápida. QR Code exibido ao finalizar.</p>
+            </div>
+
+            <div class="payment-option-card" data-method="credit_card">
+              <div class="payment-option-header">
+                <input type="radio" name="payment" value="credit_card">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Cartão de Crédito</span>
+              </div>
+              <p class="payment-desc">Parcele em até 6x sem juros ou até 12x.</p>
+            </div>
+          </div>
+
+          <div id="pixPaymentDetails" class="payment-info-box">
+            <div class="payment-info-title">
+              <i class="fa-solid fa-circle-check"></i>
+              <strong>PIX DEX IMPORTS (Simulação da prévia)</strong>
+            </div>
+            <p class="payment-info-text">
+              Ao clicar em "Concluir Pedido", será exibido um QR Code PIX de demonstração em nome de <strong>DEX IMPORTS</strong> para você testar o fluxo completo sem nenhuma cobrança real.
+            </p>
+          </div>
+
+          <div id="cardPaymentDetails" class="payment-info-box" style="display: none;">
+            <p class="payment-info-text" style="margin-bottom: 12px;">
+              <strong>Modo prévia:</strong> os dados abaixo são apenas ilustrativos e não realizam cobrança real.
+            </p>
+            <div class="form-group">
+              <label>Número do Cartão</label>
+              <input type="text" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nome Impresso no Cartão</label>
+                <input type="text" class="form-control" placeholder="NOME COMO NO CARTAO">
+              </div>
+              <div class="form-group">
+                <label>Validade</label>
+                <input type="text" class="form-control" placeholder="MM/AA" maxlength="5">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>CVV</label>
+                <input type="text" class="form-control" placeholder="123" maxlength="4">
+              </div>
+              <div class="form-group">
+                <label>Parcelas</label>
+                <select class="form-control">
+                  <option value="1">1x sem juros</option>
+                  <option value="2">2x sem juros</option>
+                  <option value="3">3x sem juros</option>
+                  <option value="6">6x sem juros</option>
+                  <option value="12">12x com acréscimo</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-checkout-submit" id="btnSubmitOrder">
+            <i class="fa-solid fa-shield-halved"></i> Concluir Pedido
+          </button>
+        </div>
+      </form>
+
+      <!-- Coluna da Direita: Resumo do Pedido -->
+      <aside>
+        <div class="order-summary-box">
+          <h3 class="summary-title">Resumo da Sacola</h3>
+
+          <div class="summary-items-list" id="checkoutSummaryItems"></div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <span id="summarySubtotal">R$ 0,00</span>
+          </div>
+
+          <div class="summary-line">
+            <span>Frete</span>
+            <span id="summaryShipping">Calculando...</span>
+          </div>
+
+          <div class="summary-line discount" id="summaryDiscountRow" style="display: none;">
+            <span>Desconto PIX (5%)</span>
+            <span id="summaryDiscount">- R$ 0,00</span>
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-line total">
+            <span>Total a Pagar</span>
+            <span id="summaryTotal">R$ 0,00</span>
+          </div>
+
+          <div class="security-badges-container">
+            <div class="security-badge-item">
+              <i class="fa-solid fa-lock"></i>
+              <span>Criptografia SSL verificada</span>
+            </div>
+            <div class="security-badge-item">
+              <i class="fa-solid fa-shield-halved"></i>
+              <span>Loja Oficial DEX IMPORTS</span>
+            </div>
+            <div class="security-badge-item">
+              <i class="fa-solid fa-truck-fast"></i>
+              <span>Rastreamento enviado por WhatsApp</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Modal PIX Gerado (Simulação da Prévia) -->
+  <div class="modal-overlay" id="pixSuccessModal">
+    <div class="modal-box pix-modal-box">
+      <button type="button" class="btn-close-modal" id="closePixModalBtn" aria-label="Fechar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="pix-modal-content">
+        <div class="pix-sim-alert">
+          <i class="fa-solid fa-flask"></i>
+          <span id="pixSimBadge">Pagamento simulado — prévia</span>
+        </div>
+
+        <div class="pix-icon-circle">
+          <i class="fa-brands fa-pix"></i>
+        </div>
+
+        <h3 style="font-size: 21px; font-weight: 800;">PIX Gerado para Teste</h3>
+        <p style="font-size: 13px; color: var(--text-muted); max-width: 420px;">
+          Recebedor: <strong id="pixModalReceiver">DEX IMPORTS</strong>.<br>
+          Este código é apenas para demonstração da prévia — <strong>não realize pagamento real</strong>.
+        </p>
+
+        <div class="pix-qr-wrapper">
+          <img id="pixQrCodeImg" src="" alt="QR Code PIX Simulado DEX IMPORTS" class="pix-qr-img">
+        </div>
+
+        <div class="pix-amount-display">
+          Valor Simulado: <span id="pixModalAmount">R$ 0,00</span>
+        </div>
+
+        <p style="font-size: 12px; font-weight: 700; color: var(--text-main);">Código Copia e Cola (simulação):</p>
+
+        <div class="copy-pix-group">
+          <input type="text" id="pixCopyCodeInput" readonly aria-label="Código PIX copia e cola">
+          <button type="button" class="btn-copy-pix" id="btnCopyPix">
+            <i class="fa-solid fa-copy"></i> Copiar Código PIX
+          </button>
+        </div>
+
+        <button type="button" class="btn-pix-confirm" id="btnPixFinished">
+          <i class="fa-solid fa-check"></i> Simular Pagamento Confirmado
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/checkout.js"></script>
+</body>
+</html>

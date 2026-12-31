@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEX IMPORTS | Painel Administrativo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- Barra Superior -->
+  <header class="admin-topbar">
+    <div class="admin-container topbar-inner">
+      <div class="topbar-left">
+        <div class="admin-brand-badge">
+          <span id="adminBrandFirst">DEX</span>
+          <span class="accent" id="adminBrandRest">IMPORTS</span>
+        </div>
+        <span class="topbar-sub">Painel do Lojista</span>
+      </div>
+
+      <div class="topbar-actions">
+        <a href="../index.html" target="_blank" rel="noopener noreferrer" class="btn-top-store">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Loja
+        </a>
+        <button type="button" class="btn-top-logout" id="btnAdminLogout">
+          <i class="fa-solid fa-right-from-bracket"></i> Sair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Abas de Navegação -->
+  <nav class="admin-tabs-bar" aria-label="Navegação do painel">
+    <div class="admin-container admin-tabs-inner">
+      <button type="button" class="admin-tab-btn active" data-tab="produtos">
+        <i class="fa-solid fa-shirt"></i> Produtos <span class="tab-count" id="tabProductsCount">0</span>
+      </button>
+      <button type="button" class="admin-tab-btn" data-tab="pedidos">
+        <i class="fa-solid fa-receipt"></i> Pedidos <span class="tab-count" id="tabOrdersCount">0</span>
+      </button>
+      <button type="button" class="admin-tab-btn" data-tab="loja">
+        <i class="fa-solid fa-store"></i> Configurações da Loja
+      </button>
+    </div>
+  </nav>
+
+  <main class="admin-container">
+
+    <!-- Status de Persistência -->
+    <div class="storage-mode-banner" id="storageModeBanner">
+      <span><i class="fa-solid fa-circle-check" style="color: var(--neon); margin-right: 6px;"></i> <strong id="storageModeTitle">Prévia ativa:</strong> <span id="storageModeDesc">Tudo o que você salvar aparece imediatamente na vitrine da DEX IMPORTS.</span></span>
+    </div>
+
+    <!-- Resumo Rápido -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-shirt"></i></div>
+        <div>
+          <div class="stat-label">Produtos Ativos</div>
+          <div class="stat-value" id="statActiveProducts">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-eye-slash"></i></div>
+        <div>
+          <div class="stat-label">Ocultos</div>
+          <div class="stat-value" id="statHiddenProducts">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+        <div>
+          <div class="stat-label">Pedidos</div>
+          <div class="stat-value" id="statTotalOrders">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-brazilian-real-sign"></i></div>
+        <div>
+          <div class="stat-label">Total Pedidos</div>
+          <div class="stat-value" id="statTotalRevenue">R$ 0,00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         ABA 1: GERENCIADOR DE PRODUTOS
+         ======================================================== -->
+    <section id="tab-produtos" class="panel-section active">
+      <div class="section-toolbar">
+        <div class="toolbar-filters">
+          <input type="text" id="adminSearchProduct" class="field-input" placeholder="Buscar produto por nome ou campeonato...">
+          <select id="adminFilterStatus" class="field-input" style="max-width: 180px;">
+            <option value="todos">Todos os status</option>
+            <option value="ativos">Somente ativos</option>
+            <option value="ocultos">Somente ocultos</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn-neon-admin" id="btnAddProduct">
+          <i class="fa-solid fa-plus"></i> Adicionar produto
+        </button>
+      </div>
+
+      <div id="adminProductsList" class="products-admin-grid"></div>
+    </section>
+
+    <!-- ========================================================
+         ABA 2: PEDIDOS RECEBIDOS
+         ======================================================== -->
+    <section id="tab-pedidos" class="panel-section">
+      <div class="section-toolbar">
+        <div>
+          <h2 style="font-size: 18px; font-weight: 900;">Pedidos Recebidos</h2>
+          <p style="font-size: 12px; color: var(--muted);">Clique no status para atualizar o andamento do pedido (Novo → Pago → Enviado → Entregue).</p>
+        </div>
+        <button type="button" class="btn-outline-admin" id="btnRefreshOrders">
+          <i class="fa-solid fa-rotate"></i> Atualizar lista
+        </button>
+      </div>
+
+      <div id="adminOrdersList" class="orders-list"></div>
+    </section>
+
+    <!-- ========================================================
+         ABA 3: CONFIGURAÇÕES DA LOJA & SENHA
+         ======================================================== -->
+    <section id="tab-loja" class="panel-section">
+      <div class="settings-grid">
+
+        <form id="storeSettingsForm" class="admin-card">
+          <h3>Dados da Loja &amp; Página Inicial</h3>
+          <p class="card-desc">Altere o nome, contatos e textos principais da vitrine sem mexer em código.</p>
+
+          <div class="field-group">
+            <label for="setStoreName">Nome da Loja</label>
+            <input type="text" id="setStoreName" class="field-input" required>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="setWhatsapp">WhatsApp de Contato (com DDD)</label>
+              <input type="text" id="setWhatsapp" class="field-input" placeholder="5511999999999" required>
+            </div>
+            <div class="field-group">
+              <label for="setInstagram">Instagram</label>
+              <input type="text" id="setInstagram" class="field-input" placeholder="@deximports">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="setNoticeBar">Faixa de Aviso do Topo</label>
+            <input type="text" id="setNoticeBar" class="field-input">
+          </div>
+
+          <div class="field-group">
+            <label for="setHeroBadge">Selo acima do Título Principal</label>
+            <input type="text" id="setHeroBadge" class="field-input">
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="setHeroTitle1">Título Principal (Linha 1)</label>
+              <input type="text" id="setHeroTitle1" class="field-input">
+            </div>
+            <div class="field-group">
+              <label for="setHeroTitle2">Destaque Neon (Linha 2)</label>
+              <input type="text" id="setHeroTitle2" class="field-input">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="setHeroSubtitle">Texto Principal da Página Inicial</label>
+            <textarea id="setHeroSubtitle" class="field-input" rows="3"></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary-admin">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar configurações
+          </button>
+        </form>
+
+        <form id="changePasswordForm" class="admin-card">
+          <h3>Trocar Senha de Acesso</h3>
+          <p class="card-desc">Recomendamos alterar a senha de demonstração assim que assumir a loja.</p>
+
+          <div class="field-group">
+            <label for="curPassword">Senha atual</label>
+            <input type="password" id="curPassword" class="field-input" required>
+          </div>
+
+          <div class="field-group">
+            <label for="newPassword">Nova senha (mínimo 6 caracteres)</label>
+            <input type="password" id="newPassword" class="field-input" minlength="6" required>
+          </div>
+
+          <div class="field-group">
+            <label for="confirmPassword">Confirmar nova senha</label>
+            <input type="password" id="confirmPassword" class="field-input" minlength="6" required>
+          </div>
+
+          <button type="submit" class="btn-outline-admin" style="width: 100%; padding: 13px; font-size: 13px;">
+            <i class="fa-solid fa-key"></i> Atualizar senha
+          </button>
+        </form>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================
+       MODAL ADICIONAR / EDITAR PRODUTO
+       ======================================================== -->
+  <div class="admin-modal-overlay" id="productEditorModal">
+    <div class="admin-modal-box">
+      <div class="admin-modal-header">
+        <h2 id="productModalHeading">Adicionar Produto</h2>
+        <button type="button" class="btn-modal-close" id="closeProductEditorBtn" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="productEditorForm">
+        <input type="hidden" id="prodId">
+
+        <div class="field-group">
+          <label for="prodName">Nome da Camisa / Produto *</label>
+          <input type="text" id="prodName" class="field-input" placeholder="Ex: Camisa Flamengo I 25/26 Titular" required>
+        </div>
+
+        <div class="field-group">
+          <label for="prodDesc">Descrição</label>
+          <textarea id="prodDesc" class="field-input" rows="3" placeholder="Detalhes do tecido, modelo, escudo e personalização..."></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="prodPrice">Preço de Venda (R$) *</label>
+            <input type="number" id="prodPrice" class="field-input" step="0.01" min="1" placeholder="149.90" required>
+          </div>
+          <div class="field-group">
+            <label for="prodOriginalPrice">Preço Antigo (opcional — promoção)</label>
+            <input type="number" id="prodOriginalPrice" class="field-input" step="0.01" min="0" placeholder="189.90">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="prodCategory">Categoria / Campeonato *</label>
+            <select id="prodCategory" class="field-input" required></select>
+          </div>
+          <div class="field-group">
+            <label for="prodTag">Etiqueta (opcional)</label>
+            <input type="text" id="prodTag" class="field-input" placeholder="Ex: Pronta Entrega, Lançamento">
+          </div>
+        </div>
+
+        <!-- Tamanhos e Estoque por Tamanho -->
+        <div class="field-group">
+          <label>Tamanhos disponíveis e estoque (estoque opcional)</label>
+          <div class="sizes-editor-grid" id="sizesEditorGrid"></div>
+        </div>
+
+        <!-- Upload de Fotos -->
+        <div class="field-group">
+          <label>Fotos do Produto (envie do computador ou celular)</label>
+          <div class="upload-box">
+            <p style="font-size: 12px; color: var(--muted);">
+              Você pode enviar várias fotos e escolher qual será a <strong>Foto principal</strong> na vitrine.
+            </p>
+            <input type="file" id="prodPhotoFileInput" accept="image/*" multiple style="display: none;">
+            <div class="upload-actions-row">
+              <button type="button" class="btn-neon-admin" id="btnTriggerPhotoUpload">
+                <i class="fa-solid fa-camera"></i> Enviar foto
+              </button>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+              <input type="url" id="prodPhotoUrlInput" class="field-input" placeholder="Ou cole o link (URL) de uma foto..." style="padding: 9px 11px; font-size: 12px;">
+              <button type="button" class="btn-outline-admin" id="btnAddPhotoUrl">Adicionar URL</button>
+            </div>
+          </div>
+
+          <div id="photosPreviewGrid" class="photos-preview-grid"></div>
+        </div>
+
+        <!-- Destaque e Visibilidade -->
+        <div class="toggle-switches-row">
+          <label class="toggle-pill-check">
+            <input type="checkbox" id="prodFeatured"> Destaque na vitrine
+          </label>
+          <label class="toggle-pill-check">
+            <input type="checkbox" id="prodActive" checked> Visível na loja (ativo)
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary-admin" id="btnSaveProduct">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar produto
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="adminToast" class="admin-toast"></div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

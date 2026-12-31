@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEX IMPORTS | Acesso Administrativo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../admin.css">
+</head>
+<body class="login-page">
+
+  <main class="login-card">
+    <div class="login-header">
+      <div class="admin-brand-badge">
+        <span>DEX</span>
+        <span class="accent">IMPORTS</span>
+      </div>
+      <h1>Painel Administrativo</h1>
+      <p>Entre com seu usuário e senha para gerenciar produtos, fotos e pedidos.</p>
+    </div>
+
+    <div id="loginErrorBox" class="alert-error" role="alert"></div>
+
+    <form id="adminLoginForm">
+      <div class="field-group">
+        <label for="loginIdentifier">Usuário ou E-mail</label>
+        <input type="text" id="loginIdentifier" class="field-input" placeholder="admin@deximports.com.br" autocomplete="username" required>
+      </div>
+
+      <div class="field-group">
+        <label for="loginPassword">Senha</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPassword" class="field-input" placeholder="Digite sua senha" autocomplete="current-password" required>
+          <button type="button" class="btn-toggle-pass" id="togglePassBtn" aria-label="Mostrar ou ocultar senha">
+            <i class="fa-regular fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary-admin" id="btnLoginSubmit">
+        <i class="fa-solid fa-right-to-bracket"></i> Entrar no Painel
+      </button>
+    </form>
+
+    <a href="../../index.html" class="login-footer-link">
+      <i class="fa-solid fa-arrow-left" style="margin-right: 6px;"></i> Voltar para a loja DEX IMPORTS
+    </a>
+  </main>
+
+  <script type="module" src="../login.js"></script>
+</body>
+</html>
