@@ -228,6 +228,11 @@ function initCheckoutEvents() {
     }
   });
 
+  // Limpa erro inline assim que o cliente digita
+  document.querySelectorAll('#checkoutForm .form-control').forEach(inp => {
+    inp.addEventListener('input', () => clearFieldError(inp.id));
+  });
+
   document.getElementById('checkoutForm')?.addEventListener('submit', handleCheckoutSubmit);
   document.getElementById('closePixModalBtn')?.addEventListener('click', () => {
     document.getElementById('pixSuccessModal')?.classList.remove('open');
@@ -254,6 +259,7 @@ async function handleApplyCoupon() {
     ? `Cupom ${check.coupon.code} aplicado: FRETE GRÁTIS!`
     : `Cupom ${check.coupon.code} aplicado: -${formatBRL(check.discount)} de desconto!`;
   setCouponFeedback(msg, 'success');
+  showCheckoutToast('✓ Cupom aplicado com sucesso!');
   document.getElementById('btnRemoveCoupon').style.display = 'inline-flex';
   await refreshOrderCalculations();
 }
@@ -340,6 +346,72 @@ async function refreshOrderCalculations() {
   if (totalEl) totalEl.textContent = formatBRL(calculatedOrder.total);
 }
 
+function setFieldError(id, msg) {
+  const input = document.getElementById(id);
+  const errEl = document.querySelector(`[data-err-for="${id}"]`);
+  if (input) input.classList.add('is-invalid');
+  if (errEl) {
+    errEl.textContent = msg;
+    errEl.classList.add('visible');
+  }
+}
+
+function clearFieldError(id) {
+  const input = document.getElementById(id);
+  const errEl = document.querySelector(`[data-err-for="${id}"]`);
+  if (input) input.classList.remove('is-invalid');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.remove('visible');
+  }
+}
+
+function showCheckoutToast(message) {
+  let toast = document.getElementById('globalToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'globalToast';
+    toast.className = 'toast-notification';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
+}
+
+function validateCheckoutFields(customer, isPickup) {
+  const ids = ['customerName', 'customerEmail', 'customerCpf', 'customerPhone', 'customerCep', 'customerStreet', 'customerNumber', 'customerNeighborhood', 'customerCity'];
+  ids.forEach(clearFieldError);
+
+  let firstInvalid = null;
+  const fail = (id, msg) => {
+    setFieldError(id, msg);
+    if (!firstInvalid) firstInvalid = document.getElementById(id);
+  };
+
+  if (customer.name.length < 3) fail('customerName', 'Informe seu nome completo.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) fail('customerEmail', 'Informe um e-mail válido.');
+  if (customer.cpf.replace(/\D/g, '').length !== 11) fail('customerCpf', 'Informe um CPF válido com 11 números.');
+  if (customer.phone.replace(/\D/g, '').length < 10) fail('customerPhone', 'Informe um WhatsApp válido com DDD.');
+
+  if (!isPickup) {
+    if (customer.address.cep.replace(/\D/g, '').length !== 8) fail('customerCep', 'Informe um CEP válido com 8 números.');
+    if (!customer.address.street) fail('customerStreet', 'Informe o nome da rua ou avenida.');
+    if (!customer.address.number) fail('customerNumber', 'Informe o número.');
+    if (!customer.address.neighborhood) fail('customerNeighborhood', 'Informe o bairro.');
+    if (!customer.address.city) fail('customerCity', 'Informe a cidade.');
+  }
+
+  if (firstInvalid) {
+    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    firstInvalid.focus();
+    showCheckoutToast('Confira os campos destacados em vermelho.');
+    return false;
+  }
+  return true;
+}
+
 async function handleCheckoutSubmit(e) {
   e.preventDefault();
   const submitBtn = document.getElementById('btnSubmitOrder');
@@ -364,8 +436,7 @@ async function handleCheckoutSubmit(e) {
         }
   };
 
-  if (!customer.name || !customer.email || (!isPickup && !customer.address.street)) {
-    alert('Por favor, preencha os campos obrigatórios.');
+  if (!validateCheckoutFields(customer, isPickup)) {
     return;
   }
 
@@ -406,7 +477,7 @@ async function handleCheckoutSubmit(e) {
       }
     }
   } catch (err) {
-    alert(`Erro ao processar pagamento: ${err.message}`);
+    showCheckoutToast(`Erro ao processar pagamento: ${err.message}`);
     submitBtn.disabled = false;
     submitBtn.innerHTML = btnOriginalText;
   }

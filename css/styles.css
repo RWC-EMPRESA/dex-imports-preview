@@ -2610,3 +2610,391 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ========================================================
+   POLIMENTO MOBILE, ACESSIBILIDADE, PAGINAÇÃO & SAFE AREAS
+   ======================================================== */
+
+/* Foco visível acessível para navegação por teclado */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-neon);
+  outline-offset: 2px;
+}
+
+/* Cabeçalho compacto ao rolar */
+.header-navbar {
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+  padding-top: env(safe-area-inset-top);
+}
+.header-navbar .nav-wrapper {
+  transition: height 0.2s ease;
+}
+.header-navbar.is-scrolled {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.header-navbar.is-scrolled .nav-wrapper {
+  height: 58px;
+}
+
+/* Faixa superior: no máximo 2 linhas no celular */
+.top-notice-bar {
+  padding-top: calc(7px + env(safe-area-inset-top));
+}
+.top-notice-bar span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
+/* Áreas de toque >= 44px */
+.btn-icon-nav,
+.btn-mobile-menu,
+.carousel-btn,
+.btn-close-modal,
+.btn-close-drawer {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.qty-btn {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+/* Grid Paginado da Vitrine */
+.catalog-products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.catalog-products-grid .jersey-card {
+  flex: none;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Paginação da Vitrine */
+.store-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.pagination-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-subtle);
+  background: #fff;
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: #000;
+  color: #000;
+}
+
+.page-btn.active {
+  background: #000;
+  color: var(--color-neon);
+  border-color: #000;
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Esqueleto (Skeleton) de carregamento */
+@keyframes dexShimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton-card {
+  border-radius: var(--radius-md);
+  height: 360px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 800px 100%;
+  animation: dexShimmer 1.3s infinite linear;
+}
+
+/* Estados vazios polidos */
+.empty-state-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--color-neon-light);
+  color: var(--color-neon-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 14px;
+}
+
+/* Validação inline de formulários */
+.form-control.is-invalid {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+}
+
+.field-error-msg {
+  display: none;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.field-error-msg.visible {
+  display: block;
+}
+
+/* Barra inferior fixa no modal de produto (celular) */
+.product-modal-sticky-bar {
+  display: none;
+}
+
+/* Safe areas no Cart Drawer e Floating WhatsApp */
+.cart-drawer {
+  height: 100dvh;
+}
+.cart-drawer-footer {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.whatsapp-float-btn {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.toast-notification {
+  bottom: calc(86px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 1024px) {
+  .catalog-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Previne zoom automático no iPhone ao focar inputs */
+  input, select, textarea, .form-control {
+    font-size: 16px !important;
+  }
+
+  /* Texto mínimo legível */
+  .section-subtitle,
+  .hero-sports-subtitle,
+  .payment-desc,
+  .payment-info-text,
+  .footer-desc,
+  .footer-links,
+  .product-modal-desc {
+    font-size: 13px;
+  }
+
+  .top-notice-bar {
+    font-size: 12px;
+    padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  }
+
+  .catalog-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .jersey-details {
+    padding: 10px;
+  }
+
+  .jersey-title {
+    font-size: 13px;
+    min-height: 36px;
+  }
+
+  .price-por {
+    font-size: 16px;
+  }
+
+  .installments-info,
+  .pix-save-badge {
+    font-size: 11px;
+  }
+
+  /* Áreas de toque >= 44px em controles críticos no celular */
+  .size-btn-mini {
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  .modal-size-pill {
+    min-width: 46px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .qty-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .league-filter-pill,
+  .team-tab-pill {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .btn-buy-jersey,
+  .btn-view-details,
+  .btn-checkout-drawer,
+  .btn-checkout-submit,
+  .btn-apply-coupon {
+    min-height: 44px;
+  }
+
+  /* Modal de Produto ocupando tela limpa com barra fixa inferior */
+  #productDetailModal.modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .product-detail-modal-box {
+    max-width: 100%;
+    width: 100%;
+    height: 94dvh;
+    max-height: 94dvh;
+    border-radius: 16px 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .product-detail-modal-box #productDetailBody {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 14px 104px;
+  }
+
+  .product-detail-modal-box .btn-close-modal {
+    position: fixed;
+    top: calc(6dvh + 10px);
+    right: 12px;
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    z-index: 20;
+  }
+
+  .product-modal-sticky-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-top: 2px solid var(--border-subtle);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    z-index: 25;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .sticky-bar-price {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  .sticky-bar-price strong {
+    font-size: 18px;
+    font-weight: 900;
+    color: #000;
+  }
+
+  .sticky-bar-price small {
+    font-size: 12px;
+    font-weight: 700;
+    color: #059669;
+  }
+
+  .sticky-bar-cta {
+    flex: 1;
+    min-height: 48px;
+    background: #000;
+    color: var(--color-neon);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 900;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .sticky-bar-cta:disabled {
+    background: #94a3b8;
+    color: #fff;
+  }
+
+  .store-pagination-bar {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+@media (max-width: 375px) {
+  .container {
+    padding: 0 10px;
+  }
+  .catalog-products-grid {
+    gap: 8px;
+  }
+  .jersey-details {
+    padding: 8px;
+  }
+  .btn-buy-jersey {
+    font-size: 11px;
+    padding: 8px 6px;
+  }
+}

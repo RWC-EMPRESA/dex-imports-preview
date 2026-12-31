@@ -48,12 +48,12 @@ class CartManager {
 
   addItem(product, size, customization = null, quantity = 1) {
     if (!size) {
-      alert('Por favor, selecione um tamanho antes de adicionar à sacola.');
+      showInlineCartToast('Selecione um tamanho antes de adicionar à sacola.');
       return false;
     }
 
     if (product.stockBySize && product.stockBySize[size] !== undefined && Number(product.stockBySize[size]) <= 0) {
-      alert(`O tamanho ${size} está esgotado no momento. Escolha outro tamanho.`);
+      showInlineCartToast(`O tamanho ${size} está esgotado. Escolha outro tamanho.`);
       return false;
     }
 
@@ -241,6 +241,21 @@ class CartManager {
       });
     });
   }
+}
+
+function showInlineCartToast(message) {
+  if (typeof document === 'undefined') return;
+  let toast = document.getElementById('globalToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'globalToast';
+    toast.className = 'toast-notification';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
 }
 
 function escapeHtml(str) {

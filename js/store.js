@@ -12,6 +12,9 @@ let activeTeamFilter = '';
 let activeSearch = '';
 let activeTeamLeagueTab = 'selecoes';
 let storeSettings = { ...CONFIG.DEFAULT_SETTINGS };
+const STORE_PAGE_SIZE = 12;
+let currentPage = 1;
+let savedScrollY = 0;
 
 document.addEventListener('DOMContentLoaded', async () => {
   await refreshStorefront();
@@ -319,6 +322,12 @@ function renderCatalog() {
   if (!container) return;
 
   const products = getFilteredProducts();
+  const totalCount = products.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / STORE_PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const startIdx = (currentPage - 1) * STORE_PAGE_SIZE;
+  const pageItems = products.slice(startIdx, startIdx + STORE_PAGE_SIZE);
+  const paginationBar = document.getElementById('storePaginationBar');
 
   document.querySelectorAll('.league-filter-pill').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-filter') === activeCategory && !activeTeamFilter && !activeSearch);
@@ -358,12 +367,12 @@ function renderCatalog() {
     const waClean = String(storeSettings.whatsapp || '5511999999999').replace(/\D/g, '');
     const waEncomenda = `https://wa.me/${waClean}?text=${encodeURIComponent(`Olá! Procurei "${activeTeamFilter || activeSearch || activeCategory}" na ${storeSettings.storeName} e gostaria de encomendar.`)}`;
     container.innerHTML = `
-      <div class="empty-catalog-box">
-        <i class="fa-solid fa-shirt"></i>
+      <div class="empty-catalog-box" style="grid-column: 1 / -1;">
+        <div class="empty-state-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
         <h3>Nenhum manto encontrado neste filtro</h3>
         <p>Trabalhamos sob encomenda com todos os clubes e seleções. Limpe o filtro ou chame no WhatsApp!</p>
         <div class="empty-catalog-actions">
-          <button type="button" class="btn-sports-cta" id="btnResetEmptyFilter" style="padding: 11px 22px; font-size: 13px;">
+          <button type="button" class="btn-sports-cta" id="btnResetEmptyFilter" style="padding: 12px 22px; font-size: 13px;">
             <i class="fa-solid fa-rotate-left"></i> Ver Todos os Mantos
           </button>
           <a href="${waEncomenda}" target="_blank" rel="noopener noreferrer" class="btn-secondary-outline">
@@ -372,11 +381,44 @@ function renderCatalog() {
         </div>
       </div>
     `;
+    if (paginationBar) paginationBar.innerHTML = '';
     document.getElementById('btnResetEmptyFilter')?.addEventListener('click', resetFilters);
     return;
   }
 
-  container.innerHTML = products.map(jersey => renderJerseyCard(jersey)).join('');
+  container.innerHTML = pageItems.map(jersey => renderJerseyCard(jersey)).join('');
+
+  if (paginationBar) {
+    const showFrom = startIdx + 1;
+    const showTo = Math.min(startIdx + pageItems.length, totalCount);
+    const pageButtons = Array.from({ length: totalPages }, (_, i) => i + 1)
+      .map(n => `<button type="button" class="page-btn ${n === currentPage ? 'active' : ''}" data-store-page="${n}">${n}</button>`)
+      .join('');
+    paginationBar.innerHTML = `
+      <span class="pagination-summary">Mostrando <strong>${showFrom}–${showTo}</strong> de <strong>${totalCount}</strong> mantos</span>
+      ${totalPages > 1 ? `
+        <div class="pagination-controls">
+          <button type="button" class="page-btn" data-store-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>
+            <i class="fa-solid fa-chevron-left"></i> Anterior
+          </button>
+          ${pageButtons}
+          <button type="button" class="page-btn" data-store-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>
+            Próxima <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      ` : ''}
+    `;
+    paginationBar.querySelectorAll('[data-store-page]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = Number(btn.getAttribute('data-store-page'));
+        if (next >= 1 && next <= totalPages && next !== currentPage) {
+          currentPage = next;
+          renderCatalog();
+          document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  }
 
   container.querySelectorAll('.jersey-card').forEach(card => {
     const id = card.getAttribute('data-id');
@@ -589,7 +631,7 @@ function openProductModal(productId) {
             </div>
             <div class="modal-custom-inputs">
               <input type="text" id="customShirtName" class="form-control" placeholder="Nome nas costas (ex: SILVA)" maxlength="14" />
-              <input type="text" id="customShirtNumber" class="form-control" placeholder="Nº (ex: 10)" maxlength="2" />
+              <input type="text" id="customShirtNumber" inputmode="numeric" class="form-control" placeholder="Nº (ex: 10)" maxlength="2" />
             </div>
           </div>
         ` : ''}
@@ -642,8 +684,19 @@ function openProductModal(productId) {
           </select>
         </div>
         <textarea id="revComment" class="form-control" rows="2" placeholder="Conte o que achou do manto..." required></textarea>
-        <button type="submit" class="btn-secondary-outline" style="width: fit-content; font-size: 12px; padding: 8px 16px;">Enviar avaliação</button>
+        <button type="submit" class="btn-secondary-outline" style="width: fit-content; font-size: 13px; padding: 10px 18px; min-height: 44px;">Enviar avaliação</button>
       </form>
+    </div>
+
+    <!-- Barra Inferior Fixa no Celular (preço + Adicionar à sacola sempre visíveis) -->
+    <div class="product-modal-sticky-bar">
+      <div class="sticky-bar-price">
+        <strong>R$ ${price.toFixed(2).replace('.', ',')}</strong>
+        ${storeSettings.pixEnabled !== false ? `<small>R$ ${pixPrice} no PIX</small>` : ''}
+      </div>
+      <button type="button" class="sticky-bar-cta" id="btnModalStickyAdd" ${allOut ? 'disabled' : ''}>
+        <i class="fa-solid ${allOut ? 'fa-ban' : 'fa-bag-shopping'}"></i> ${allOut ? 'Esgotado' : 'Adicionar à sacola'}
+      </button>
     </div>
   `;
 
@@ -672,17 +725,19 @@ function openProductModal(productId) {
     if (selectedQty < 20) qtyValEl.textContent = ++selectedQty;
   });
 
-  document.getElementById('btnModalAddToCart')?.addEventListener('click', () => {
+  const handleModalAdd = () => {
     if (allOut || !selectedSize) return;
     const customName = document.getElementById('customShirtName')?.value.trim() || '';
     const customNumber = document.getElementById('customShirtNumber')?.value.replace(/\D/g, '') || '';
     const customization = customName || customNumber ? { name: customName, number: customNumber } : null;
 
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
+    closeProductModal();
     cart.addItem(product, selectedSize, customization, selectedQty);
-    showToast(`⚡ ${product.name} (Tam. ${selectedSize}) adicionado à sacola!`);
-  });
+    showToast(`✓ Produto adicionado à sacola (${product.name} — Tam. ${selectedSize})`);
+  };
+
+  document.getElementById('btnModalAddToCart')?.addEventListener('click', handleModalAdd);
+  document.getElementById('btnModalStickyAdd')?.addEventListener('click', handleModalAdd);
 
   document.getElementById('modalReviewForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -696,15 +751,18 @@ function openProductModal(productId) {
     showToast('⭐ Avaliação enviada! Ela aparecerá após aprovação no painel.');
   });
 
+  // Salva posição da rolagem antes de abrir para voltar ao mesmo lugar depois
+  savedScrollY = window.scrollY;
   modal.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
 
 function closeProductModal() {
   const modal = document.getElementById('productDetailModal');
-  if (modal) {
+  if (modal && modal.classList.contains('open')) {
     modal.classList.remove('open');
     document.body.style.overflow = '';
+    window.scrollTo({ top: savedScrollY, behavior: 'instant' });
   }
 }
 
@@ -743,6 +801,7 @@ function applyCategoryFilter(cat, shouldScroll = true) {
   activeCategory = cat || 'todos';
   activeTeamFilter = '';
   activeSearch = '';
+  currentPage = 1;
   renderCatalog();
   if (shouldScroll) document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -751,6 +810,7 @@ function applyTeamFilter(query, label) {
   activeCategory = 'todos';
   activeTeamFilter = query;
   activeSearch = '';
+  currentPage = 1;
   renderCatalog();
   showToast(`⚽ Filtrando mantos: ${label}`);
   document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -760,6 +820,7 @@ function resetFilters() {
   activeCategory = 'todos';
   activeTeamFilter = '';
   activeSearch = '';
+  currentPage = 1;
   const searchInput = document.getElementById('storeSearchInput');
   if (searchInput) searchInput.value = '';
   renderCatalog();
@@ -769,6 +830,16 @@ function initUIEvents() {
   document.getElementById('openCartBtn')?.addEventListener('click', () => cart.openDrawer());
   document.getElementById('closeCartBtn')?.addEventListener('click', () => cart.closeDrawer());
   document.getElementById('cartOverlay')?.addEventListener('click', () => cart.closeDrawer());
+  document.getElementById('btnEmptyCartExplore')?.addEventListener('click', () => {
+    cart.closeDrawer();
+    document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Cabeçalho compacto ao rolar
+  const navbar = document.querySelector('.header-navbar');
+  window.addEventListener('scroll', () => {
+    navbar?.classList.toggle('is-scrolled', window.scrollY > 40);
+  }, { passive: true });
 
   const mobileMenu = document.getElementById('mobileNavDrawer');
   const mobileOverlay = document.getElementById('mobileNavOverlay');
@@ -817,6 +888,7 @@ function initUIEvents() {
     activeCategory = 'todos';
     activeTeamFilter = '';
     activeSearch = searchInput?.value.trim() || '';
+    currentPage = 1;
     closeSearch();
     renderCatalog();
     document.getElementById('lancamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -831,14 +903,19 @@ function initUIEvents() {
     }
   });
 
-  const track = document.getElementById('lancamentosTrackContainer');
-  document.getElementById('btnCarouselPrev')?.addEventListener('click', () => track?.scrollBy({ left: -300, behavior: 'smooth' }));
-  document.getElementById('btnCarouselNext')?.addEventListener('click', () => track?.scrollBy({ left: 300, behavior: 'smooth' }));
-  track?.addEventListener('scroll', () => {
-    const maxScroll = track.scrollWidth - track.clientWidth;
-    const progress = maxScroll > 0 ? (track.scrollLeft / maxScroll) * 100 : 100;
-    const fill = document.getElementById('lancamentosProgressFill');
-    if (fill) fill.style.width = `${Math.max(15, progress)}%`;
+  // Setas no topo da vitrine navegam pelas páginas
+  document.getElementById('btnCarouselPrev')?.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage -= 1;
+      renderCatalog();
+    }
+  });
+  document.getElementById('btnCarouselNext')?.addEventListener('click', () => {
+    const totalPages = Math.max(1, Math.ceil(getFilteredProducts().length / STORE_PAGE_SIZE));
+    if (currentPage < totalPages) {
+      currentPage += 1;
+      renderCatalog();
+    }
   });
 
   const teamTabs = document.querySelectorAll('.team-tab-pill');

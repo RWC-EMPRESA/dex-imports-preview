@@ -838,3 +838,286 @@ a { color: inherit; text-decoration: none; }
   .toolbar-filters .field-input { max-width: 100%; }
   .admin-modal-box { padding: 16px 12px; }
 }
+
+
+/* ========================================================
+   POLIMENTO MOBILE DO PAINEL (360/390/430px), PAGINAÇÃO E SAFE AREAS
+   ======================================================== */
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--neon);
+  outline-offset: 2px;
+}
+
+.admin-topbar {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+.btn-sidebar-toggle,
+.btn-modal-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Paginação do Painel */
+.admin-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.admin-page-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.admin-page-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-page-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.admin-page-btn.active {
+  background: #000;
+  color: var(--neon);
+  border-color: #000;
+}
+
+.admin-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Estados vazios polidos no Painel */
+.admin-empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  border-radius: var(--radius);
+}
+
+.admin-empty-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--neon-soft);
+  color: var(--neon-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin: 0 auto 12px;
+}
+
+.admin-empty-state h4 {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.admin-empty-state p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* Spinner discreto de carregamento */
+.admin-loading-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Erro inline de formulário */
+.admin-field-error {
+  display: none;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.admin-field-error.visible { display: block; }
+.field-input.is-invalid {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+}
+
+/* Rodapé fixo Salvar/Cancelar nos modais de edição */
+.modal-sticky-footer {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid var(--border);
+  padding: 12px 0 calc(6px + env(safe-area-inset-bottom));
+  margin-top: 18px;
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+}
+
+.modal-sticky-footer .btn-outline-admin {
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.modal-sticky-footer .btn-primary-admin {
+  flex: 1;
+  min-height: 48px;
+}
+
+/* Fotos com pré-visualização grande e botão remover fácil de tocar */
+.photos-preview-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.photo-preview-btns button {
+  min-height: 40px;
+  font-size: 11px;
+}
+
+/* Toast com safe area */
+.admin-toast {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 768px) {
+  /* Evita zoom automático no iOS */
+  input, select, textarea, .field-input, .size-stock-input {
+    font-size: 16px !important;
+  }
+
+  /* Áreas de toque >= 44px */
+  .nav-item-btn,
+  .btn-primary-admin,
+  .btn-neon-admin,
+  .btn-outline-admin,
+  .btn-wa-admin,
+  .btn-danger-admin,
+  .subtab-btn,
+  .status-step-btn,
+  .toggle-pill-check {
+    min-height: 44px;
+  }
+
+  .card-desc,
+  .stat-sub,
+  .product-admin-sizes {
+    font-size: 13px;
+  }
+
+  /* Modal full-height limpo no celular com rolagem interna e rodapé fixo */
+  .admin-modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .admin-modal-box {
+    max-width: 100%;
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .photos-preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .photo-preview-btns button {
+    min-height: 44px;
+    font-size: 12px;
+  }
+
+  /* TABELAS VIRAM CARTÕES EMPILHADOS NO CELULAR (0 rolagem lateral!) */
+  .table-scroll {
+    overflow-x: visible;
+  }
+
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .admin-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: right;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .admin-table td:last-child {
+    border-bottom: none;
+    padding-top: 10px;
+  }
+
+  .admin-table td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .admin-pagination-bar {
+    flex-direction: column;
+    align-items: center;
+  }
+}

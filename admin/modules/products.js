@@ -3,6 +3,8 @@ import { API, formatBRL, resolveAssetPath, getEffectiveProductPricing } from '..
 
 let searchTerm = '';
 let statusFilter = 'todos';
+let prodPage = 1;
+const PROD_PAGE_SIZE = 10;
 
 // ========================================================
 // MÓDULO PRODUTOS (MULTI-CATEGORIA + SEO + CSV IMPORT/EXPORT)
@@ -24,6 +26,10 @@ export async function renderProductsSection(container, ui) {
     }
     return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PROD_PAGE_SIZE));
+  if (prodPage > totalPages) prodPage = totalPages;
+  const pageItems = filtered.slice((prodPage - 1) * PROD_PAGE_SIZE, prodPage * PROD_PAGE_SIZE);
 
   container.innerHTML = `
     <div class="section-toolbar">
@@ -50,8 +56,8 @@ export async function renderProductsSection(container, ui) {
     </div>
 
     <div class="products-admin-grid">
-      ${filtered.length
-        ? filtered
+      ${pageItems.length
+        ? pageItems
             .map(p => {
               const isHidden = p.active === false;
               const eff = getEffectiveProductPricing(p, promos);
@@ -60,7 +66,7 @@ export async function renderProductsSection(container, ui) {
               );
               return `
                 <article class="product-admin-card ${isHidden ? 'is-hidden' : ''}">
-                  <img src="${resolveAssetPath(p.images?.[0], 1)}" alt="${ui.esc(p.name)}" class="product-admin-thumb" onerror="this.src='../${CONFIG.PLACEHOLDER_IMAGE}'" />
+                  <img src="${resolveAssetPath(p.images?.[0], 1)}" alt="${ui.esc(p.name)}" class="product-admin-thumb" loading="lazy" onerror="this.src='../${CONFIG.PLACEHOLDER_IMAGE}'" />
                   <div class="product-admin-body">
                     <div class="product-admin-badges">
                       <span class="pill-badge ${isHidden ? 'pill-hidden' : 'pill-active'}">${isHidden ? 'Oculto' : 'Ativo'}</span>
@@ -87,16 +93,28 @@ export async function renderProductsSection(container, ui) {
               `;
             })
             .join('')
-        : '<div class="admin-card" style="grid-column:1/-1;text-align:center;"><p style="color:var(--muted);">Nenhum produto encontrado.</p></div>'}
+        : `<div style="grid-column:1/-1;">${ui.emptyState({ icon: 'fa-shirt', title: 'Nenhum produto encontrado', text: 'Tente outro termo de busca ou adicione um novo manto.', ctaLabel: 'Adicionar produto', ctaId: 'btnEmptyAddProd' })}</div>`}
     </div>
+    <div id="prodPaginationMount"></div>
   `;
 
+  ui.renderPagination(container.querySelector('#prodPaginationMount'), {
+    total: filtered.length,
+    page: prodPage,
+    pageSize: PROD_PAGE_SIZE,
+    label: 'produtos',
+    onPage: (next) => { prodPage = next; renderProductsSection(container, ui); }
+  });
+
+  container.querySelector('#btnEmptyAddProd')?.addEventListener('click', () => openProductModal(null, container, ui));
   container.querySelector('#prodSearchInput')?.addEventListener('input', (e) => {
     searchTerm = e.target.value;
+    prodPage = 1;
     renderProductsSection(container, ui);
   });
   container.querySelector('#prodStatusSelect')?.addEventListener('change', (e) => {
     statusFilter = e.target.value;
+    prodPage = 1;
     renderProductsSection(container, ui);
   });
   container.querySelector('#btnNewProduct')?.addEventListener('click', () => openProductModal(null, container, ui));
@@ -118,7 +136,7 @@ export async function renderProductsSection(container, ui) {
       await renderProductsSection(container, ui);
       await ui.refreshBadges();
     } catch (err) {
-      alert(`Erro ao importar CSV: ${err.message}`);
+      ui.toast(`Erro ao importar CSV: ${err.message}`);
     }
     e.target.value = '';
   });
@@ -247,7 +265,10 @@ function openProductModal(product, parentContainer, ui) {
         <label class="toggle-pill-check"><input type="checkbox" id="pActive" ${isEdit ? (product.active !== false ? 'checked' : '') : 'checked'}> Visível na loja (ativo)</label>
       </div>
 
-      <button type="submit" class="btn-primary-admin"><i class="fa-solid fa-floppy-disk"></i> Salvar produto</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin"><i class="fa-solid fa-floppy-disk"></i> Salvar produto</button>
+      </div>
     </form>
   `;
 
@@ -265,7 +286,7 @@ function openProductModal(product, parentContainer, ui) {
           <img src="${resolveAssetPath(src, 1)}" alt="" onerror="this.src='../${CONFIG.PLACEHOLDER_IMAGE}'" />
           <div class="photo-preview-btns">
             <button type="button" class="btn-set-main" data-main="${idx}">${idx === 0 ? '★ Principal' : 'Usar capa'}</button>
-            <button type="button" class="btn-del-photo" data-del="${idx}">✕</button>
+            <button type="button" class="btn-del-photo" data-del="${idx}" aria-label="Remover foto">Remover</button>
           </div>
         </div>
       `
@@ -314,7 +335,7 @@ function openProductModal(product, parentContainer, ui) {
     body.querySelector('#v2ProductForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const chosenCats = Array.from(body.querySelectorAll('.p-cat-check:checked')).map(c => c.value);
-      if (!chosenCats.length) return alert('Selecione pelo menos uma categoria.');
+      if (!chosenCats.length) return ui.toast('Selecione pelo menos uma categoria.');
 
       const sizes = [];
       const sbs = {};
@@ -323,7 +344,7 @@ function openProductModal(product, parentContainer, ui) {
         const inp = body.querySelector(`[data-stock-size="${c.value}"]`);
         if (inp && inp.value !== '') sbs[c.value] = Math.max(0, parseInt(inp.value, 10) || 0);
       });
-      if (!sizes.length) return alert('Selecione pelo menos um tamanho.');
+      if (!sizes.length) return ui.toast('Selecione pelo menos um tamanho.');
 
       await API.adminSaveProduct(
         {
@@ -447,13 +468,13 @@ export async function renderStockSection(container, ui) {
                   .map(
                     l => `
                   <tr>
-                    <td>${new Date(l.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                    <td><strong>${ui.esc(l.productName)}</strong></td>
-                    <td>${ui.esc(l.size)}</td>
-                    <td><span class="pill-badge ${l.delta >= 0 ? 'pill-active' : 'pill-danger'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span></td>
-                    <td>${l.newQty} un.</td>
-                    <td>${ui.esc(l.reason)}</td>
-                    <td>${ui.esc(l.user)}</td>
+                    <td data-label="Data">${new Date(l.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td data-label="Produto"><strong>${ui.esc(l.productName)}</strong></td>
+                    <td data-label="Tam.">${ui.esc(l.size)}</td>
+                    <td data-label="Mov."><span class="pill-badge ${l.delta >= 0 ? 'pill-active' : 'pill-danger'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span></td>
+                    <td data-label="Saldo">${l.newQty} un.</td>
+                    <td data-label="Motivo">${ui.esc(l.reason)}</td>
+                    <td data-label="Usuário">${ui.esc(l.user)}</td>
                   </tr>
                 `
                   )
@@ -501,7 +522,7 @@ export async function renderStockSection(container, ui) {
       const raw = prompt(`Ajuste de estoque (Tam. ${size}): digite +10 para entrada ou -2 para saída:`);
       if (raw === null) return;
       const delta = parseInt(raw, 10);
-      if (isNaN(delta) || delta === 0) return alert('Informe um número diferente de zero.');
+      if (isNaN(delta) || delta === 0) return ui.toast('Informe um número diferente de zero.');
       const reason = prompt('Motivo da movimentação:', delta > 0 ? 'Chegada de fornecedor' : 'Venda presencial / troca') || 'Ajuste manual';
       API.adjustStock(pid, size, delta, reason);
       ui.toast('Movimentação registrada!');

@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DEX IMPORTS | Loja Oficial de Camisas de Time &amp; Mantos Importados</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <meta name="description" content="DEX IMPORTS: as melhores camisas de time tailandesas 1:1, clubes do Brasileirão, europeus, seleções e mantos retrô com personalização e desconto no PIX.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -177,17 +178,19 @@
         </button>
       </div>
 
-      <!-- Container do Carrossel de Camisas de Time -->
-      <div class="carousel-track-container" id="lancamentosTrackContainer">
-        <div class="carousel-track" id="lancamentosTrack">
-          <!-- Cards renderizados dinamicamente via store.js -->
+      <!-- Grid Paginado de Camisas de Time -->
+      <div class="catalog-grid-container" id="lancamentosTrackContainer">
+        <div class="catalog-products-grid" id="lancamentosTrack">
+          <!-- Esqueletos de carregamento inicial -->
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
         </div>
       </div>
 
-      <!-- Barra de Progresso do Carrossel -->
-      <div class="slider-progress-bar">
-        <div class="slider-progress-fill" id="lancamentosProgressFill"></div>
-      </div>
+      <!-- Paginação da Vitrine -->
+      <div class="store-pagination-bar" id="storePaginationBar" aria-label="Paginação de produtos"></div>
     </section>
 
     <!-- ========================================================
@@ -363,10 +366,13 @@
 
     <div class="cart-items-body" id="cartItemsContainer"></div>
 
-    <div class="cart-empty-state" id="cartEmptyState" style="display: none; flex-direction: column; align-items: center; text-align: center; padding: 40px 20px; color: var(--text-muted);">
-      <i class="fa-solid fa-shirt" style="font-size: 40px; margin-bottom: 12px; color: var(--text-light);"></i>
-      <h4>Sua sacola está vazia</h4>
-      <p style="font-size: 13px; margin-top: 4px;">Escolha o manto do seu time do coração!</p>
+    <div class="cart-empty-state" id="cartEmptyState" style="display: none; flex-direction: column; align-items: center; text-align: center; padding: 48px 20px; color: var(--text-muted);">
+      <div class="empty-state-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+      <h4 style="font-size: 17px; color: var(--text-main); margin-bottom: 6px;">Sua sacola está vazia</h4>
+      <p style="font-size: 14px; margin-bottom: 18px;">Escolha o manto do seu time do coração e aproveite 5% OFF no PIX!</p>
+      <button type="button" class="btn-sports-cta" id="btnEmptyCartExplore" style="padding: 12px 22px; font-size: 13px;">
+        <i class="fa-solid fa-shirt"></i> Explorar Mantos
+      </button>
     </div>
 
     <div class="cart-drawer-footer" id="cartFooter">

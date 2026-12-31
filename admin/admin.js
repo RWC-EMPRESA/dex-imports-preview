@@ -40,11 +40,68 @@ export const AdminUI = {
     titleEl.textContent = title;
     bodyEl.innerHTML = html;
     overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    bodyEl.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => this.closeModal()));
     if (typeof onMount === 'function') onMount(bodyEl);
   },
 
   closeModal() {
     document.getElementById('adminGenericModal')?.classList.remove('open');
+    document.body.style.overflow = '';
+  },
+
+  renderPagination(targetEl, { total, page, pageSize, label = 'itens', onPage }) {
+    if (!targetEl) return;
+    if (total === 0) {
+      targetEl.innerHTML = '';
+      return;
+    }
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const from = (safePage - 1) * pageSize + 1;
+    const to = Math.min(safePage * pageSize, total);
+
+    const nums = Array.from({ length: totalPages }, (_, i) => i + 1)
+      .map(n => `<button type="button" class="admin-page-btn ${n === safePage ? 'active' : ''}" data-pg="${n}">${n}</button>`)
+      .join('');
+
+    targetEl.innerHTML = `
+      <div class="admin-pagination-bar">
+        <span class="admin-page-summary">Mostrando <strong>${from}–${to}</strong> de <strong>${total}</strong> ${this.esc(label)}</span>
+        ${totalPages > 1 ? `
+          <div class="admin-page-btns">
+            <button type="button" class="admin-page-btn" data-pg="${safePage - 1}" ${safePage <= 1 ? 'disabled' : ''}>
+              <i class="fa-solid fa-chevron-left"></i> Anterior
+            </button>
+            ${nums}
+            <button type="button" class="admin-page-btn" data-pg="${safePage + 1}" ${safePage >= totalPages ? 'disabled' : ''}>
+              Próxima <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    targetEl.querySelectorAll('[data-pg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = Number(btn.getAttribute('data-pg'));
+        if (next >= 1 && next <= totalPages && next !== safePage) {
+          onPage(next);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+  },
+
+  emptyState({ icon = 'fa-inbox', title = 'Nada por aqui ainda', text = '', ctaLabel = '', ctaId = '' }) {
+    return `
+      <div class="admin-empty-state">
+        <div class="admin-empty-icon"><i class="fa-solid ${icon}"></i></div>
+        <h4>${this.esc(title)}</h4>
+        ${text ? `<p>${this.esc(text)}</p>` : ''}
+        ${ctaLabel ? `<button type="button" class="btn-neon-admin" id="${ctaId}">${this.esc(ctaLabel)}</button>` : ''}
+      </div>
+    `;
   },
 
   downloadFile(filename, content, mime = 'text/csv;charset=utf-8;') {
@@ -100,6 +157,7 @@ export const AdminUI = {
 function closeSidebar() {
   document.getElementById('adminSidebar')?.classList.remove('open');
   document.getElementById('sidebarOverlay')?.classList.remove('open');
+  document.body.style.overflow = '';
 }
 
 async function renderCurrentSection() {
@@ -156,9 +214,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnOpenSidebar')?.addEventListener('click', () => {
     document.getElementById('adminSidebar')?.classList.add('open');
     document.getElementById('sidebarOverlay')?.classList.add('open');
+    document.body.style.overflow = 'hidden';
   });
   document.getElementById('sidebarOverlay')?.addEventListener('click', closeSidebar);
   document.getElementById('btnCloseSidebar')?.addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSidebar();
+      AdminUI.closeModal();
+    }
+  });
 
   // Modal fechar
   document.getElementById('btnCloseGenericModal')?.addEventListener('click', () => AdminUI.closeModal());

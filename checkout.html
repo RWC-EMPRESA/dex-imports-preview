@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DEX IMPORTS | Checkout Seguro de Camisas de Time</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,7 +47,7 @@
 
     <div class="checkout-grid-layout">
 
-      <form id="checkoutForm">
+      <form id="checkoutForm" novalidate>
 
         <!-- Etapa 1: Dados Pessoais -->
         <div class="checkout-card">
@@ -57,21 +58,25 @@
           <div class="form-row">
             <div class="form-group">
               <label for="customerName">Nome Completo *</label>
-              <input type="text" id="customerName" class="form-control" placeholder="Ex: Rafael Souza" required>
+              <input type="text" id="customerName" class="form-control" autocomplete="name" placeholder="Ex: Rafael Souza" required>
+              <span class="field-error-msg" data-err-for="customerName"></span>
             </div>
             <div class="form-group">
               <label for="customerEmail">E-mail para Confirmação *</label>
-              <input type="email" id="customerEmail" class="form-control" placeholder="seuemail@exemplo.com" required>
+              <input type="email" id="customerEmail" inputmode="email" autocomplete="email" class="form-control" placeholder="seuemail@exemplo.com" required>
+              <span class="field-error-msg" data-err-for="customerEmail"></span>
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label for="customerCpf">CPF *</label>
-              <input type="text" id="customerCpf" class="form-control" placeholder="000.000.000-00" maxlength="14" required>
+              <input type="text" id="customerCpf" inputmode="numeric" class="form-control" placeholder="000.000.000-00" maxlength="14" required>
+              <span class="field-error-msg" data-err-for="customerCpf"></span>
             </div>
             <div class="form-group">
               <label for="customerPhone">Celular / WhatsApp *</label>
-              <input type="tel" id="customerPhone" class="form-control" placeholder="(11) 99999-9999" maxlength="15" required>
+              <input type="tel" id="customerPhone" inputmode="numeric" autocomplete="tel" class="form-control" placeholder="(11) 99999-9999" maxlength="15" required>
+              <span class="field-error-msg" data-err-for="customerPhone"></span>
             </div>
           </div>
         </div>
@@ -115,17 +120,20 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="customerCep">CEP *</label>
-                <input type="text" id="customerCep" class="form-control" placeholder="00000-000" maxlength="9" required>
+                <input type="text" id="customerCep" inputmode="numeric" autocomplete="postal-code" class="form-control" placeholder="00000-000" maxlength="9" required>
+                <span class="field-error-msg" data-err-for="customerCep"></span>
               </div>
               <div class="form-group">
                 <label for="customerStreet">Rua / Avenida *</label>
-                <input type="text" id="customerStreet" class="form-control" placeholder="Nome da rua" required>
+                <input type="text" id="customerStreet" autocomplete="street-address" class="form-control" placeholder="Nome da rua" required>
+                <span class="field-error-msg" data-err-for="customerStreet"></span>
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label for="customerNumber">Número *</label>
-                <input type="text" id="customerNumber" class="form-control" placeholder="123" required>
+                <input type="text" id="customerNumber" inputmode="numeric" class="form-control" placeholder="123" required>
+                <span class="field-error-msg" data-err-for="customerNumber"></span>
               </div>
               <div class="form-group">
                 <label for="customerComplement">Complemento</label>
@@ -136,10 +144,12 @@
               <div class="form-group">
                 <label for="customerNeighborhood">Bairro *</label>
                 <input type="text" id="customerNeighborhood" class="form-control" placeholder="Bairro" required>
+                <span class="field-error-msg" data-err-for="customerNeighborhood"></span>
               </div>
               <div class="form-group">
                 <label for="customerCity">Cidade *</label>
-                <input type="text" id="customerCity" class="form-control" placeholder="São Paulo" required>
+                <input type="text" id="customerCity" autocomplete="address-level2" class="form-control" placeholder="São Paulo" required>
+                <span class="field-error-msg" data-err-for="customerCity"></span>
               </div>
             </div>
             <input type="hidden" id="customerState">
@@ -191,7 +201,7 @@
             </p>
             <div class="form-group">
               <label>Número do Cartão</label>
-              <input type="text" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19">
+              <input type="text" inputmode="numeric" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19">
             </div>
             <div class="form-row">
               <div class="form-group">
@@ -200,13 +210,13 @@
               </div>
               <div class="form-group">
                 <label>Validade</label>
-                <input type="text" class="form-control" placeholder="MM/AA" maxlength="5">
+                <input type="text" inputmode="numeric" class="form-control" placeholder="MM/AA" maxlength="5">
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>CVV</label>
-                <input type="text" class="form-control" placeholder="123" maxlength="4">
+                <input type="text" inputmode="numeric" class="form-control" placeholder="123" maxlength="4">
               </div>
               <div class="form-group">
                 <label>Parcelas</label>

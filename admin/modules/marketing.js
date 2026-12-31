@@ -5,12 +5,18 @@ import { CONFIG } from '../../js/config.js';
 // MÓDULO 1: CUPONS E PROMOÇÕES
 // ========================================================
 let cupTab = 'cupons';
+let cupPage = 1;
+const CUP_PAGE_SIZE = 10;
 
 export async function renderCouponsAndPromos(container, ui) {
   const coupons = API.getCoupons();
   const promos = API.getPromotions();
   const categories = API.getCategories();
   const { data: products } = await API.adminGetProducts();
+
+  const totalCupPages = Math.max(1, Math.ceil(coupons.length / CUP_PAGE_SIZE));
+  if (cupPage > totalCupPages) cupPage = totalCupPages;
+  const pageCoupons = coupons.slice((cupPage - 1) * CUP_PAGE_SIZE, cupPage * CUP_PAGE_SIZE);
 
   container.innerHTML = `
     <div class="subtabs-row">
@@ -30,39 +36,42 @@ export async function renderCouponsAndPromos(container, ui) {
         </div>
 
         <div class="stack-list">
-          ${coupons
-            .map(c => {
-              const typeLabel =
-                c.type === 'free_shipping'
-                  ? 'Frete Grátis'
-                  : c.type === 'fixed'
-                    ? `${formatBRL(c.value)} OFF`
-                    : `${c.value}% OFF`;
-              return `
-                <article class="row-card">
-                  <div class="row-card-head">
-                    <div>
-                      <strong style="font-family:monospace; font-size:16px; background:#000; color:var(--neon); padding:4px 10px; border-radius:6px;">${ui.esc(c.code)}</strong>
-                      <span class="pill-badge pill-cat" style="margin-left:8px;">${typeLabel}</span>
-                      <span class="pill-badge ${c.active ? 'pill-active' : 'pill-hidden'}" style="margin-left:4px;">${c.active ? 'Ativo' : 'Inativo'}</span>
-                    </div>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button type="button" class="btn-outline-admin" data-edit-cup="${c.id}"><i class="fa-solid fa-pen"></i> Editar</button>
-                      <button type="button" class="btn-outline-admin" data-tog-cup="${c.id}">${c.active ? 'Desativar' : 'Ativar'}</button>
-                      <button type="button" class="btn-danger-admin" data-del-cup="${c.id}"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                  </div>
-                  <div style="font-size:12px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap;">
-                    <span>Usados: <strong>${c.usedCount || 0}${c.maxUses ? ` / ${c.maxUses}` : ' (ilimitado)'}</strong></span>
-                    <span>Mínimo: <strong>${c.minOrder ? formatBRL(c.minOrder) : 'Sem mínimo'}</strong></span>
-                    <span>Por cliente: <strong>${c.maxPerCustomer || 'Ilimitado'}</strong></span>
-                    <span>Validade: <strong>${c.startDate || 'Hoje'} até ${c.endDate || 'Indeterminado'}</strong></span>
-                  </div>
-                </article>
-              `;
-            })
-            .join('')}
+          ${pageCoupons.length
+            ? pageCoupons
+                .map(c => {
+                  const typeLabel =
+                    c.type === 'free_shipping'
+                      ? 'Frete Grátis'
+                      : c.type === 'fixed'
+                        ? `${formatBRL(c.value)} OFF`
+                        : `${c.value}% OFF`;
+                  return `
+                    <article class="row-card">
+                      <div class="row-card-head">
+                        <div>
+                          <strong style="font-family:monospace; font-size:16px; background:#000; color:var(--neon); padding:4px 10px; border-radius:6px;">${ui.esc(c.code)}</strong>
+                          <span class="pill-badge pill-cat" style="margin-left:8px;">${typeLabel}</span>
+                          <span class="pill-badge ${c.active ? 'pill-active' : 'pill-hidden'}" style="margin-left:4px;">${c.active ? 'Ativo' : 'Inativo'}</span>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                          <button type="button" class="btn-outline-admin" data-edit-cup="${c.id}"><i class="fa-solid fa-pen"></i> Editar</button>
+                          <button type="button" class="btn-outline-admin" data-tog-cup="${c.id}">${c.active ? 'Desativar' : 'Ativar'}</button>
+                          <button type="button" class="btn-danger-admin" data-del-cup="${c.id}" aria-label="Excluir cupom"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                      </div>
+                      <div style="font-size:13px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap;">
+                        <span>Usados: <strong>${c.usedCount || 0}${c.maxUses ? ` / ${c.maxUses}` : ' (ilimitado)'}</strong></span>
+                        <span>Mínimo: <strong>${c.minOrder ? formatBRL(c.minOrder) : 'Sem mínimo'}</strong></span>
+                        <span>Por cliente: <strong>${c.maxPerCustomer || 'Ilimitado'}</strong></span>
+                        <span>Validade: <strong>${c.startDate || 'Hoje'} até ${c.endDate || 'Indeterminado'}</strong></span>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')
+            : ui.emptyState({ icon: 'fa-ticket', title: 'Nenhum cupom cadastrado', text: 'Crie cupons de desconto em %, valor fixo ou frete grátis para aumentar suas vendas.', ctaLabel: 'Criar primeiro cupom', ctaId: 'btnEmptyNewCoupon' })}
         </div>
+        <div id="cupPaginationMount"></div>
       `
       : `
         <div class="section-toolbar">
@@ -109,6 +118,15 @@ export async function renderCouponsAndPromos(container, ui) {
     });
   });
 
+  ui.renderPagination(container.querySelector('#cupPaginationMount'), {
+    total: coupons.length,
+    page: cupPage,
+    pageSize: CUP_PAGE_SIZE,
+    label: 'cupons',
+    onPage: (next) => { cupPage = next; renderCouponsAndPromos(container, ui); }
+  });
+
+  container.querySelector('#btnEmptyNewCoupon')?.addEventListener('click', () => openCouponModal(null, container, ui));
   container.querySelector('#btnNewCoupon')?.addEventListener('click', () => openCouponModal(null, container, ui));
   container.querySelectorAll('[data-edit-cup]').forEach(b => {
     b.addEventListener('click', () => {
@@ -201,7 +219,10 @@ function openCouponModal(coupon, parentContainer, ui) {
       <label class="toggle-pill-check" style="margin-bottom:14px;">
         <input type="checkbox" id="cActive" ${isEdit ? (coupon.active ? 'checked' : '') : 'checked'}> Cupom ativo
       </label>
-      <button type="submit" class="btn-primary-admin">Salvar Cupom</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin">Salvar Cupom</button>
+      </div>
     </form>
   `;
 
@@ -227,7 +248,7 @@ function openCouponModal(coupon, parentContainer, ui) {
         ui.toast('Cupom salvo com sucesso!');
         renderCouponsAndPromos(parentContainer, ui);
       } catch (err) {
-        alert(err.message);
+        ui.toast(err.message);
       }
     });
   });
@@ -261,7 +282,10 @@ function openPromoModal(categories, products, parentContainer, ui) {
         <div class="field-group"><label>Início</label><input type="date" id="prStart" class="field-input"></div>
         <div class="field-group"><label>Fim</label><input type="date" id="prEnd" class="field-input"></div>
       </div>
-      <button type="submit" class="btn-primary-admin">Ativar Promoção</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin">Ativar Promoção</button>
+      </div>
     </form>
   `;
 
@@ -468,7 +492,10 @@ function openBannerModal(banner, parentContainer, ui) {
           <input type="url" id="bImgUrl" class="field-input" style="flex:1;" placeholder="Ou cole URL..." value="${ui.esc(bannerImg)}">
         </div>
       </div>
-      <button type="submit" class="btn-primary-admin">Salvar Banner</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin">Salvar Banner</button>
+      </div>
     </form>
   `;
 
@@ -600,7 +627,10 @@ function openCatModal(cat, parentContainer, ui) {
           <input type="text" id="catImg" class="field-input" placeholder="Ou URL..." value="${ui.esc(isEdit ? cat.image : '')}">
         </div>
       </div>
-      <button type="submit" class="btn-primary-admin">Salvar Categoria</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin">Salvar Categoria</button>
+      </div>
     </form>
   `;
   ui.openModal(isEdit ? 'Editar Categoria' : 'Nova Categoria / Campeonato', html, (body) => {
@@ -640,7 +670,10 @@ function openTeamModal(team, parentContainer, ui) {
           <input type="text" id="tShield" class="field-input" placeholder="Ou URL..." value="${ui.esc(isEdit ? team.shield : '')}">
         </div>
       </div>
-      <button type="submit" class="btn-primary-admin">Salvar Time</button>
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn-primary-admin">Salvar Time</button>
+      </div>
     </form>
   `;
   ui.openModal(isEdit ? 'Editar Time' : 'Adicionar Time', html, (body) => {

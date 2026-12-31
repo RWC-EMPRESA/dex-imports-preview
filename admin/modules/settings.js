@@ -359,10 +359,10 @@ export async function renderUsersAndStore(container, ui) {
               .map(
                 u => `
               <tr>
-                <td><strong>${ui.esc(u.name)}</strong></td>
-                <td>${ui.esc(u.username)} • <span style="color:var(--muted);">${ui.esc(u.email)}</span></td>
-                <td><span class="pill-badge ${u.role === 'owner' ? 'pill-cat' : 'pill-info'}">${u.role === 'owner' ? 'Dono (Tudo)' : 'Funcionário'}</span></td>
-                <td><button type="button" class="btn-danger-admin" data-del-usr="${u.id}">Remover</button></td>
+                <td data-label="Nome"><strong>${ui.esc(u.name)}</strong></td>
+                <td data-label="Login / E-mail">${ui.esc(u.username)} • <span style="color:var(--muted);">${ui.esc(u.email)}</span></td>
+                <td data-label="Nível"><span class="pill-badge ${u.role === 'owner' ? 'pill-cat' : 'pill-info'}">${u.role === 'owner' ? 'Dono (Tudo)' : 'Funcionário'}</span></td>
+                <td data-label="Ações"><button type="button" class="btn-danger-admin" data-del-usr="${u.id}">Remover</button></td>
               </tr>
             `
               )
@@ -386,10 +386,10 @@ export async function renderUsersAndStore(container, ui) {
                   .map(
                     l => `
                   <tr>
-                    <td>${new Date(l.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                    <td><strong>${ui.esc(l.user)}</strong></td>
-                    <td>${ui.esc(l.action)}</td>
-                    <td style="color:var(--muted);">${ui.esc(l.target || '-')}</td>
+                    <td data-label="Data / Hora">${new Date(l.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td data-label="Usuário"><strong>${ui.esc(l.user)}</strong></td>
+                    <td data-label="Ação">${ui.esc(l.action)}</td>
+                    <td data-label="Item" style="color:var(--muted);">${ui.esc(l.target || '-')}</td>
                   </tr>
                 `
                   )
@@ -416,13 +416,13 @@ export async function renderUsersAndStore(container, ui) {
   container.querySelector('#passFormV2')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const np = container.querySelector('#uNewPass').value;
-    if (np !== container.querySelector('#uConfPass').value) return alert('As senhas não conferem.');
+    if (np !== container.querySelector('#uConfPass').value) return ui.toast('A confirmação da nova senha não confere.');
     try {
       await API.adminChangePassword(container.querySelector('#uCurPass').value, np);
       e.target.reset();
-      ui.toast('Senha atualizada com sucesso!');
+      ui.toast('✓ Senha atualizada com sucesso!');
     } catch (err) {
-      alert(err.message);
+      ui.toast(err.message);
     }
   });
 
@@ -432,7 +432,7 @@ export async function renderUsersAndStore(container, ui) {
         <div class="field-group"><label>Nome Completo *</label><input type="text" id="nuName" class="field-input" required></div>
         <div class="form-grid-2">
           <div class="field-group"><label>Usuário (login) *</label><input type="text" id="nuUser" class="field-input" required></div>
-          <div class="field-group"><label>E-mail *</label><input type="email" id="nuEmail" class="field-input" required></div>
+          <div class="field-group"><label>E-mail *</label><input type="email" inputmode="email" id="nuEmail" class="field-input" required></div>
         </div>
         <div class="form-grid-2">
           <div class="field-group"><label>Senha (mín. 6) *</label><input type="password" id="nuPass" class="field-input" minlength="6" required></div>
@@ -444,7 +444,10 @@ export async function renderUsersAndStore(container, ui) {
             </select>
           </div>
         </div>
-        <button type="submit" class="btn-primary-admin">Criar Usuário</button>
+        <div class="modal-sticky-footer">
+          <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn-primary-admin">Criar Usuário</button>
+        </div>
       </form>
     `;
     ui.openModal('Cadastrar Novo Usuário do Painel', html, (body) => {
@@ -459,10 +462,10 @@ export async function renderUsersAndStore(container, ui) {
             role: body.querySelector('#nuRole').value
           });
           ui.closeModal();
-          ui.toast('Usuário cadastrado com sucesso!');
+          ui.toast('✓ Usuário cadastrado com sucesso!');
           renderUsersAndStore(container, ui);
         } catch (err) {
-          alert(err.message);
+          ui.toast(err.message);
         }
       });
     });
@@ -476,7 +479,7 @@ export async function renderUsersAndStore(container, ui) {
         ui.toast('Usuário removido.');
         renderUsersAndStore(container, ui);
       } catch (err) {
-        alert(err.message);
+        ui.toast(err.message);
       }
     });
   });

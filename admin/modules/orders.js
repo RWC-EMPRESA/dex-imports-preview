@@ -4,6 +4,8 @@ let orderSearch = '';
 let orderStatus = 'todos';
 let orderPayment = 'todos';
 let orderDate = '';
+let ordersPage = 1;
+const ORDERS_PAGE_SIZE = 10;
 
 // ========================================================
 // MÓDULO PEDIDOS COMPLETO
@@ -33,6 +35,10 @@ export async function renderOrdersSection(container, ui) {
     { key: 'entregue', label: 'Entregue' }
   ];
 
+  const totalOrderPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PAGE_SIZE));
+  if (ordersPage > totalOrderPages) ordersPage = totalOrderPages;
+  const pageOrders = filtered.slice((ordersPage - 1) * ORDERS_PAGE_SIZE, ordersPage * ORDERS_PAGE_SIZE);
+
   container.innerHTML = `
     <div class="section-toolbar">
       <div class="toolbar-filters">
@@ -60,8 +66,8 @@ export async function renderOrdersSection(container, ui) {
     </div>
 
     <div class="stack-list">
-      ${filtered.length
-        ? filtered
+      ${pageOrders.length
+        ? pageOrders
             .map(o => {
               const total = Number(o.pricing?.total ?? o.total ?? 0);
               const pm = o.paymentMethod === 'credit_card' ? 'Cartão' : 'PIX';
@@ -131,14 +137,27 @@ export async function renderOrdersSection(container, ui) {
               `;
             })
             .join('')
-        : '<div class="admin-card" style="text-align:center;"><p style="color:var(--muted);">Nenhum pedido encontrado nos filtros atuais.</p></div>'}
+        : ui.emptyState({ icon: 'fa-receipt', title: 'Nenhum pedido encontrado', text: 'Limpe os filtros ou aguarde novos pedidos pela loja.', ctaLabel: 'Limpar filtros', ctaId: 'btnResetOrderFilters' })}
     </div>
+    <div id="ordersPaginationMount"></div>
   `;
 
-  container.querySelector('#ordSearch')?.addEventListener('input', (e) => { orderSearch = e.target.value; renderOrdersSection(container, ui); });
-  container.querySelector('#ordStatus')?.addEventListener('change', (e) => { orderStatus = e.target.value; renderOrdersSection(container, ui); });
-  container.querySelector('#ordPay')?.addEventListener('change', (e) => { orderPayment = e.target.value; renderOrdersSection(container, ui); });
-  container.querySelector('#ordDate')?.addEventListener('change', (e) => { orderDate = e.target.value; renderOrdersSection(container, ui); });
+  ui.renderPagination(container.querySelector('#ordersPaginationMount'), {
+    total: filtered.length,
+    page: ordersPage,
+    pageSize: ORDERS_PAGE_SIZE,
+    label: 'pedidos',
+    onPage: (next) => { ordersPage = next; renderOrdersSection(container, ui); }
+  });
+
+  container.querySelector('#btnResetOrderFilters')?.addEventListener('click', () => {
+    orderSearch = ''; orderStatus = 'todos'; orderPayment = 'todos'; orderDate = ''; ordersPage = 1;
+    renderOrdersSection(container, ui);
+  });
+  container.querySelector('#ordSearch')?.addEventListener('input', (e) => { orderSearch = e.target.value; ordersPage = 1; renderOrdersSection(container, ui); });
+  container.querySelector('#ordStatus')?.addEventListener('change', (e) => { orderStatus = e.target.value; ordersPage = 1; renderOrdersSection(container, ui); });
+  container.querySelector('#ordPay')?.addEventListener('change', (e) => { orderPayment = e.target.value; ordersPage = 1; renderOrdersSection(container, ui); });
+  container.querySelector('#ordDate')?.addEventListener('change', (e) => { orderDate = e.target.value; ordersPage = 1; renderOrdersSection(container, ui); });
 
   container.querySelector('#btnExportOrdersCsv')?.addEventListener('click', () => {
     ui.downloadFile(`dex-imports-pedidos-${new Date().toISOString().slice(0, 10)}.csv`, API.exportOrdersCSV(filtered));
@@ -164,7 +183,7 @@ export async function renderOrdersSection(container, ui) {
   container.querySelectorAll('[data-print-ord]').forEach(btn => {
     btn.addEventListener('click', () => {
       const ord = orders.find(o => o.orderId === btn.getAttribute('data-print-ord'));
-      if (ord) printOrderReceipt(ord);
+      if (ord) printOrderReceipt(ord, ui);
     });
   });
 
@@ -261,14 +280,14 @@ function openOrderDetailModal(o, parentContainer, ui) {
       renderOrdersSection(parentContainer, ui);
     });
 
-    body.querySelector('#btnModalPrintOrd')?.addEventListener('click', () => printOrderReceipt(o));
+    body.querySelector('#btnModalPrintOrd')?.addEventListener('click', () => printOrderReceipt(o, ui));
   });
 }
 
-function printOrderReceipt(o) {
+function printOrderReceipt(o, ui) {
   const addr = o.customer?.address || {};
   const win = window.open('', '_blank', 'width=760,height=900');
-  if (!win) return alert('Permita pop-ups para imprimir/salvar PDF do pedido.');
+  if (!win) return ui?.toast('Permita pop-ups para imprimir/salvar PDF do pedido.');
   win.document.write(`
     <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Pedido ${o.orderId} - DEX IMPORTS</title>
     <style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}.tot{text-align:right;font-size:18px;font-weight:bold}</style>
@@ -292,6 +311,8 @@ function printOrderReceipt(o) {
 // MÓDULO CLIENTES (BUSCA, ETIQUETAS EDITÁVEIS E CSV)
 // ========================================================
 let customerSearch = '';
+let custPage = 1;
+const CUST_PAGE_SIZE = 10;
 
 export function renderCustomersSection(container, ui) {
   const customers = API.getCustomers();
@@ -306,6 +327,10 @@ export function renderCustomersSection(container, ui) {
     );
   });
 
+  const totalCustPages = Math.max(1, Math.ceil(filtered.length / CUST_PAGE_SIZE));
+  if (custPage > totalCustPages) custPage = totalCustPages;
+  const pageCusts = filtered.slice((custPage - 1) * CUST_PAGE_SIZE, custPage * CUST_PAGE_SIZE);
+
   container.innerHTML = `
     <div class="section-toolbar">
       <div class="toolbar-filters">
@@ -318,55 +343,65 @@ export function renderCustomersSection(container, ui) {
       </div>
     </div>
 
-    <div class="admin-card">
-      <div class="table-scroll">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Cliente</th>
-              <th>WhatsApp / E-mail</th>
-              <th>Cidade</th>
-              <th>Pedidos</th>
-              <th>Total Gasto</th>
-              <th>Etiquetas</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtered.length
-              ? filtered
+    ${pageCusts.length
+      ? `<div class="admin-card">
+          <div class="table-scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>WhatsApp / E-mail</th>
+                  <th>Cidade</th>
+                  <th>Pedidos</th>
+                  <th>Total Gasto</th>
+                  <th>Etiquetas</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pageCusts
                   .map(
                     c => `
-                <tr>
-                  <td><strong>${ui.esc(c.name)}</strong></td>
-                  <td>
-                    <div>${ui.esc(c.phone || '-')}</div>
-                    <div style="font-size:11px; color:var(--muted);">${ui.esc(c.email)}</div>
-                  </td>
-                  <td>${ui.esc(c.city)}</td>
-                  <td><strong>${c.ordersCount}</strong></td>
-                  <td><strong style="color:var(--neon-dark);">${formatBRL(c.totalSpent)}</strong></td>
-                  <td>
-                    ${(c.tags || []).map(tag => `<span class="pill-badge ${tag.toLowerCase() === 'vip' ? 'pill-featured' : 'pill-info'}" style="margin:2px;">${ui.esc(tag)}</span>`).join('')}
-                  </td>
-                  <td>
-                    <button type="button" class="btn-outline-admin" data-edit-tags="${ui.esc(c.key)}">
-                      <i class="fa-solid fa-tags"></i> Etiquetas
-                    </button>
-                  </td>
-                </tr>
-              `
+                  <tr>
+                    <td data-label="Cliente"><strong>${ui.esc(c.name)}</strong></td>
+                    <td data-label="Contato">
+                      <div>${ui.esc(c.phone || '-')}</div>
+                      <div style="font-size:12px; color:var(--muted);">${ui.esc(c.email)}</div>
+                    </td>
+                    <td data-label="Cidade">${ui.esc(c.city)}</td>
+                    <td data-label="Pedidos"><strong>${c.ordersCount}</strong></td>
+                    <td data-label="Total Gasto"><strong style="color:var(--neon-dark);">${formatBRL(c.totalSpent)}</strong></td>
+                    <td data-label="Etiquetas">
+                      <div>${(c.tags || []).map(tag => `<span class="pill-badge ${tag.toLowerCase() === 'vip' ? 'pill-featured' : 'pill-info'}" style="margin:2px;">${ui.esc(tag)}</span>`).join('')}</div>
+                    </td>
+                    <td data-label="Ações">
+                      <button type="button" class="btn-outline-admin" data-edit-tags="${ui.esc(c.key)}">
+                        <i class="fa-solid fa-tags"></i> Etiquetas
+                      </button>
+                    </td>
+                  </tr>
+                `
                   )
-                  .join('')
-              : '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Nenhum cliente encontrado.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+          <div id="custPaginationMount"></div>
+        </div>`
+      : ui.emptyState({ icon: 'fa-users', title: 'Nenhum cliente encontrado', text: 'Os clientes que finalizarem pedidos na loja aparecem automaticamente aqui.' })}
   `;
+
+  ui.renderPagination(container.querySelector('#custPaginationMount'), {
+    total: filtered.length,
+    page: custPage,
+    pageSize: CUST_PAGE_SIZE,
+    label: 'clientes',
+    onPage: (next) => { custPage = next; renderCustomersSection(container, ui); }
+  });
 
   container.querySelector('#custSearch')?.addEventListener('input', (e) => {
     customerSearch = e.target.value;
+    custPage = 1;
     renderCustomersSection(container, ui);
   });
 
