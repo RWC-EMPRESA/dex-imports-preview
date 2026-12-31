@@ -1250,7 +1250,7 @@ a {
 .whatsapp-float-btn {
   position: fixed;
   bottom: 22px;
-  left: 20px;
+  right: 20px;
   background: #25d366;
   color: #fff;
   width: 54px;
@@ -1270,7 +1270,7 @@ a {
 
 .toast-notification {
   position: fixed;
-  bottom: 24px;
+  bottom: 86px;
   right: 20px;
   background: #0a0a0a;
   color: #fff;
@@ -1315,20 +1315,20 @@ a {
 .cart-drawer {
   position: fixed;
   top: 0;
-  right: -460px;
-  width: 100%;
-  max-width: 420px;
+  right: 0;
+  width: min(410px, 100vw);
   height: 100%;
   background: #fff;
   z-index: 101;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
-  transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateX(105%);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cart-drawer.open {
-  right: 0;
+  transform: translateX(0);
 }
 
 .cart-drawer-header {
@@ -2430,7 +2430,7 @@ a {
     height: 48px;
     font-size: 24px;
     bottom: 16px;
-    left: 14px;
+    right: 14px;
   }
 }
 

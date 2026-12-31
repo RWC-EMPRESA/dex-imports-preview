@@ -360,21 +360,26 @@ const DEFAULT_BANNERS = [
   }
 ];
 
+function makeShieldSvg(abbr, bg1, bg2, fg = '#ffffff') {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><path d="M40 6 L68 16 V42 C68 58 56 69 40 75 C24 69 12 58 12 42 V16 Z" fill="url(#g)" stroke="#0f172a" stroke-width="2.5"/><text x="40" y="48" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="18" fill="${fg}">${abbr}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 const DEFAULT_TEAMS = [
-  { id: 't-brasil', name: 'Brasil', query: 'brasil', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/9/99/Brazilian_Football_Confederation_logo.svg' },
-  { id: 't-arg', name: 'Argentina', query: 'argentina', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/1a/Flag_of_Argentina.svg' },
-  { id: 't-fra', name: 'França', query: 'franca', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/en/c/c3/Flag_of_France.svg' },
-  { id: 't-ale', name: 'Alemanha', query: 'alemanha', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/en/b/ba/Flag_of_Germany.svg' },
-  { id: 't-por', name: 'Portugal', query: 'portugal', league: 'selecoes', shield: 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_Portugal.svg' },
-  { id: 't-fla', name: 'Flamengo', query: 'flamengo', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/Flamengo_braz_logo.svg' },
-  { id: 't-pal', name: 'Palmeiras', query: 'palmeiras', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/1/10/Palmeiras_logo.svg' },
-  { id: 't-cor', name: 'Corinthians', query: 'corinthians', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/SC_Corinthians_Paulista.svg' },
-  { id: 't-vas', name: 'Vasco', query: 'vasco', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/4/43/CRVascodaGama.svg' },
-  { id: 't-spfc', name: 'São Paulo', query: 'sao paulo', league: 'brasileirao', shield: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Brasao_do_Sao_Paulo_Futebol_Clube.svg' },
-  { id: 't-city', name: 'Man. City', query: 'manchester city', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg' },
-  { id: 't-real', name: 'Real Madrid', query: 'real madrid', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg' },
-  { id: 't-ars', name: 'Arsenal', query: 'arsenal', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg' },
-  { id: 't-bar', name: 'Barcelona', query: 'barcelona', league: 'premier', shield: 'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg' }
+  { id: 't-brasil', name: 'Brasil', query: 'brasil', league: 'selecoes', shield: makeShieldSvg('BRA', '#facc15', '#16a34a', '#052e16') },
+  { id: 't-arg', name: 'Argentina', query: 'argentina', league: 'selecoes', shield: makeShieldSvg('ARG', '#38bdf8', '#ffffff', '#0f172a') },
+  { id: 't-fra', name: 'França', query: 'franca', league: 'selecoes', shield: makeShieldSvg('FRA', '#1d4ed8', '#dc2626') },
+  { id: 't-ale', name: 'Alemanha', query: 'alemanha', league: 'selecoes', shield: makeShieldSvg('ALE', '#111827', '#eab308') },
+  { id: 't-por', name: 'Portugal', query: 'portugal', league: 'selecoes', shield: makeShieldSvg('POR', '#dc2626', '#15803d') },
+  { id: 't-fla', name: 'Flamengo', query: 'flamengo', league: 'brasileirao', shield: makeShieldSvg('FLA', '#dc2626', '#0a0a0a') },
+  { id: 't-pal', name: 'Palmeiras', query: 'palmeiras', league: 'brasileirao', shield: makeShieldSvg('PAL', '#15803d', '#065f46') },
+  { id: 't-cor', name: 'Corinthians', query: 'corinthians', league: 'brasileirao', shield: makeShieldSvg('COR', '#111827', '#334155') },
+  { id: 't-vas', name: 'Vasco', query: 'vasco', league: 'brasileirao', shield: makeShieldSvg('VAS', '#0a0a0a', '#475569') },
+  { id: 't-spfc', name: 'São Paulo', query: 'sao paulo', league: 'brasileirao', shield: makeShieldSvg('SPFC', '#dc2626', '#111827') },
+  { id: 't-city', name: 'Man. City', query: 'manchester city', league: 'premier', shield: makeShieldSvg('MCI', '#38bdf8', '#0284c7') },
+  { id: 't-real', name: 'Real Madrid', query: 'real madrid', league: 'premier', shield: makeShieldSvg('RMA', '#f8fafc', '#f59e0b', '#0f172a') },
+  { id: 't-ars', name: 'Arsenal', query: 'arsenal', league: 'premier', shield: makeShieldSvg('ARS', '#ef4444', '#991b1b') },
+  { id: 't-bar', name: 'Barcelona', query: 'barcelona', league: 'premier', shield: makeShieldSvg('BAR', '#1d4ed8', '#b91c1c') }
 ];
 
 const daysAgo = (d) => new Date(Date.now() - d * 24 * 3600 * 1000).toISOString();
@@ -1407,12 +1412,13 @@ export const API = {
     const pixKey = settings.pixKey || 'pix@deximports.com.br';
     const copyCode = `00020126580014br.gov.bcb.pix0121${pixKey}520400005303986540${calc.total.toFixed(2)}5802BR5911${receiver.slice(0, 25)}6009SAO PAULO62070503***6304DEX2`;
 
+    const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220"><rect width="220" height="220" fill="#fff"/><g fill="#0a0a0a"><rect x="14" y="14" width="54" height="54"/><rect x="22" y="22" width="38" height="38" fill="#fff"/><rect x="30" y="30" width="22" height="22"/><rect x="152" y="14" width="54" height="54"/><rect x="160" y="22" width="38" height="38" fill="#fff"/><rect x="168" y="30" width="22" height="22"/><rect x="14" y="152" width="54" height="54"/><rect x="22" y="160" width="38" height="38" fill="#fff"/><rect x="30" y="168" width="22" height="22"/><rect x="82" y="18" width="10" height="10"/><rect x="102" y="18" width="12" height="10"/><rect x="124" y="18" width="14" height="10"/><rect x="82" y="38" width="18" height="10"/><rect x="112" y="38" width="12" height="12"/><rect x="134" y="42" width="10" height="18"/><rect x="18" y="82" width="14" height="10"/><rect x="42" y="82" width="20" height="10"/><rect x="18" y="102" width="10" height="18"/><rect x="38" y="106" width="16" height="12"/><rect x="18" y="130" width="26" height="10"/><rect x="154" y="82" width="14" height="14"/><rect x="178" y="82" width="24" height="10"/><rect x="162" y="106" width="18" height="12"/><rect x="190" y="106" width="14" height="24"/><rect x="154" y="130" width="22" height="10"/><rect x="82" y="154" width="14" height="12"/><rect x="106" y="154" width="20" height="10"/><rect x="136" y="154" width="12" height="22"/><rect x="82" y="176" width="24" height="12"/><rect x="116" y="178" width="14" height="22"/><rect x="156" y="160" width="16" height="16"/><rect x="182" y="160" width="20" height="12"/><rect x="156" y="186" width="46" height="14"/><rect x="82" y="194" width="22" height="10"/></g><rect x="74" y="84" width="72" height="52" rx="8" fill="#0a0a0a" stroke="#00e65b" stroke-width="2.5"/><text x="110" y="107" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff">DEX</text><text x="110" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="10" fill="#00e65b">PIX PRÉVIA</text></svg>`;
     const pixPayload = {
       receiver,
       pixKey,
       isSimulated: true,
       simulationNotice: 'Pagamento simulado — prévia',
-      qrCodeImage: `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(copyCode)}`,
+      qrCodeImage: `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}`,
       copyAndPaste: copyCode,
       expiresInMinutes: 30
     };
