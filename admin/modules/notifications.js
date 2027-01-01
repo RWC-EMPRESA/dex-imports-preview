@@ -112,16 +112,18 @@ export async function renderNotificationsSection(container, ui) {
 
           <!-- WhatsApp do Dono -->
           <div class="field-group">
-            <label for="ntfOwnerWhatsapp">WhatsApp do dono / loja (com DDI + DDD) *</label>
+            <div class="field-label-row">
+              <label for="ntfOwnerWhatsapp">WhatsApp do dono / loja (com DDI + DDD)</label>
+              ${settings.whatsapp ? '<span class="pill-badge pill-active">Ativo na loja</span>' : '<span class="pill-badge pill-featured">Não configurado</span>'}
+            </div>
             <div class="notif-channel-input-row">
               <input
                 type="tel"
                 id="ntfOwnerWhatsapp"
                 inputmode="tel"
                 class="field-input"
-                placeholder="+55 (11) 99999-9999"
-                value="${ui.esc(formatIntlWhatsApp(settings.whatsapp || '5511999999999'))}"
-                required
+                placeholder="+55 (11) 98765-4321"
+                value="${ui.esc(formatIntlWhatsApp(settings.whatsapp || ''))}"
               >
               <button type="button" class="btn-wa-admin" id="btnTestWhatsappChannel" title="Abre conversa manual no WhatsApp para testar o número">
                 <i class="fa-brands fa-whatsapp"></i> Enviar teste
@@ -129,7 +131,7 @@ export async function renderNotificationsSection(container, ui) {
             </div>
             <span class="admin-field-error" id="errOwnerWhatsapp"></span>
             <small class="field-helper-text">
-              Usado no botão flutuante de WhatsApp da loja e no teste manual (sempre via link oficial <code>wa.me</code>).
+              Enquanto estiver vazio, nenhum número fictício aparece na loja e o botão flutuante fica oculto. Preencha com o WhatsApp real para ativar.
             </small>
           </div>
 
@@ -142,8 +144,8 @@ export async function renderNotificationsSection(container, ui) {
                 id="ntfOwnerEmail"
                 inputmode="email"
                 class="field-input"
-                placeholder="dono@deximports.com.br"
-                value="${ui.esc(settings.ownerEmail || 'admin@deximports.com.br')}"
+                placeholder="contato@rwcdigital.com.br"
+                value="${ui.esc(settings.ownerEmail || 'contato@rwcdigital.com.br')}"
                 required
               >
               <button type="button" class="btn-outline-admin" id="btnTestEmailChannel">
@@ -415,7 +417,8 @@ export async function renderNotificationsSection(container, ui) {
   // --- Salvar Canais & Interruptores ---
   container.querySelector('#notifChannelsForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const waCheck = validateIntlWhatsApp(waInput.value);
+    const rawWa = waInput.value.trim();
+    const waCheck = rawWa ? validateIntlWhatsApp(rawWa) : { valid: true, digits: '', error: '' };
     const emailVal = emailInput.value.trim();
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
 

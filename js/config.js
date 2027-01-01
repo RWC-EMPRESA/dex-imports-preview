@@ -5,9 +5,12 @@
 export const CONFIG = {
   STORE_NAME: 'DEX IMPORTS',
   API_BASE_URL:
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? 'http://localhost:5000/api/v1'
+    typeof window !== 'undefined'
+      ? (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://localhost:5000/api/v1'
+        : window.location.hostname.endsWith('github.io')
+          ? ''
+          : '/api/v1'
       : '',
   CURRENCY: 'BRL',
   FREE_SHIPPING_THRESHOLD: 249.90,
@@ -53,8 +56,8 @@ export const CONFIG = {
   SIZES_PRESET: ['PP', 'P', 'M', 'G', 'GG', 'XGG'],
   DEFAULT_SETTINGS: {
     storeName: 'DEX IMPORTS',
-    whatsapp: '5511999999999',
-    ownerEmail: 'admin@deximports.com.br',
+    whatsapp: '',
+    ownerEmail: 'contato@rwcdigital.com.br',
     instagram: '@deximports',
     seoTitle: 'DEX IMPORTS | Loja Oficial de Camisas de Time & Mantos Importados',
     seoDescription: 'As melhores camisas de time tailandesas 1:1 com personalização grátis, frete rastreado e desconto no PIX.',

@@ -70,8 +70,9 @@ export async function renderProductsSection(container, ui) {
                   <div class="product-admin-body">
                     <div class="product-admin-badges">
                       <span class="pill-badge ${isHidden ? 'pill-hidden' : 'pill-active'}">${isHidden ? 'Oculto' : 'Ativo'}</span>
+                      ${p.isDemoExample ? '<span class="pill-badge pill-featured" title="Produto de exemplo do catálogo inicial — edite ou substitua pelo seu catálogo real">Exemplo — trocar</span>' : ''}
                       ${cats.slice(0, 2).map(c => `<span class="pill-badge pill-cat">${ui.esc(c)}</span>`).join('')}
-                      ${p.featured ? '<span class="pill-badge pill-featured"><i class="fa-solid fa-star"></i> Destaque</span>' : ''}
+                      ${p.featured ? '<span class="pill-badge pill-info"><i class="fa-solid fa-star"></i> Destaque</span>' : ''}
                     </div>
                     <h3 class="product-admin-name">${ui.esc(p.name)}</h3>
                     <div class="product-admin-price">

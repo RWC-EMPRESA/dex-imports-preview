@@ -708,7 +708,7 @@ const DEFAULT_ADMIN_USERS = [
     id: 'usr-owner-1',
     name: 'Dono DEX IMPORTS',
     username: 'admin',
-    email: 'admin@deximports.com.br',
+    email: 'contato@rwcdigital.com.br',
     role: 'owner',
     active: true,
     passwordHash: '9e27b86eb2bee2bcf50fc36eba07759c899ca9b7e25ee8dbcee76bb80d1c9ebe',
@@ -811,10 +811,13 @@ export function maskMercadoPagoToken(token) {
 }
 
 export function getWebhookEndpointUrl() {
+  if (CONFIG.API_BASE_URL === '/api/v1' && typeof window !== 'undefined') {
+    return `${window.location.origin}/api/v1/webhooks/mercadopago`;
+  }
   if (CONFIG.API_BASE_URL) {
     return `${CONFIG.API_BASE_URL.replace(/\/$/, '')}/webhooks/mercadopago`;
   }
-  return 'https://api.seudominio.com.br/api/v1/webhooks/mercadopago';
+  return 'https://dex-imports.vercel.app/api/v1/webhooks/mercadopago';
 }
 
 export function calculateInstallmentOptions(baseAmount, settings = null) {
@@ -961,7 +964,7 @@ export function formatIntlWhatsApp(raw) {
 
 export function validateIntlWhatsApp(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
-  if (!digits) return { valid: false, digits: '', error: 'Informe o WhatsApp do dono com DDI e DDD (ex.: +55 (11) 99999-9999).' };
+  if (!digits) return { valid: false, digits: '', error: 'Informe o WhatsApp do dono com DDI e DDD (ex.: +55 (11) 98765-4321).' };
   if (digits.startsWith('55')) {
     if (digits.length < 12 || digits.length > 13) {
       return { valid: false, digits, error: 'Para Brasil (+55), informe DDI + DDD + número completo (12 ou 13 dígitos).' };
@@ -1125,7 +1128,7 @@ const DEFAULT_EMAIL_OUTBOX = [
   {
     id: 'eml-demo-1',
     recipientType: 'owner',
-    to: 'admin@deximports.com.br',
+    to: 'contato@rwcdigital.com.br',
     subject: '[DEX IMPORTS] Novo pedido DEX-DEMO-1001 — R$ 147,31 (PIX)',
     event: 'newOrder',
     orderId: 'DEX-DEMO-1001',
@@ -1177,9 +1180,18 @@ function getLocalSettings() {
   const stored = readLocal(CONFIG.STORAGE_KEYS.SETTINGS, null) || {};
   const defNotif = CONFIG.DEFAULT_SETTINGS.notifications;
   const stNotif = stored.notifications || {};
+  // Remove número fictício antigo se ainda existir no localStorage da prévia
+  const cleanWhatsapp = String(stored.whatsapp ?? CONFIG.DEFAULT_SETTINGS.whatsapp ?? '').replace(/\D/g, '') === '5511999999999'
+    ? ''
+    : (stored.whatsapp ?? CONFIG.DEFAULT_SETTINGS.whatsapp ?? '');
+  const cleanOwnerEmail = stored.ownerEmail === 'admin@deximports.com.br'
+    ? CONFIG.DEFAULT_SETTINGS.ownerEmail
+    : (stored.ownerEmail || CONFIG.DEFAULT_SETTINGS.ownerEmail);
   return {
     ...CONFIG.DEFAULT_SETTINGS,
     ...stored,
+    whatsapp: cleanWhatsapp,
+    ownerEmail: cleanOwnerEmail,
     sections: { ...CONFIG.DEFAULT_SETTINGS.sections, ...(stored.sections || {}) },
     whatsappTemplates: { ...CONFIG.DEFAULT_SETTINGS.whatsappTemplates, ...(stored.whatsappTemplates || {}) },
     notifications: {
@@ -1199,6 +1211,7 @@ function getLocalProducts() {
     stockBySize: p.stockBySize || {},
     featuredOrder: p.featuredOrder ?? (idx + 1),
     active: p.active !== false,
+    isDemoExample: p.isDemoExample !== undefined ? Boolean(p.isDemoExample) : /^manto-0\d\d$/.test(String(p.id || '')),
     ...p
   }));
 }
@@ -2185,8 +2198,29 @@ export const API = {
     };
   },
 
-  // --- CHECKOUT E GERAÇÃO DE COBRANÇA MERCADO PAGO (PRÉVIA SIMULADA / SERVIDOR REAL) ---
+  // --- CHECKOUT E GERAÇÃO DE COBRANÇA MERCADO PAGO (SERVIDOR VERCEL/SUPABASE OU PRÉVIA LOCAL) ---
   async createCheckoutSession(payload) {
+    // Em produção (Vercel / backend ativo), cria o pedido e a cobrança direto no servidor
+    try {
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/checkout/create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }, 6000);
+      if (resp.ok) {
+        const serverResult = await resp.json();
+        if (serverResult.success && serverResult.orderData) {
+          const orders = getLocalOrders();
+          orders.unshift(serverResult.orderData);
+          writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+          this.triggerStoreEventNotification('newOrder', { order: serverResult.orderData });
+          return serverResult;
+        }
+      }
+    } catch {
+      // Fallback para modo prévia local (GitHub Pages / sem backend)
+    }
+
     const settings = getLocalSettings();
     const pubPay = this.getPublicPaymentStatus();
     const calc = await this.calculateCart(payload.items, payload.paymentMethod, {
@@ -2400,6 +2434,21 @@ export const API = {
 
   // --- PEDIDOS ADMIN ---
   async adminGetOrders() {
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/orders`, {
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (Array.isArray(json.data)) {
+          writeLocal(CONFIG.STORAGE_KEYS.ORDERS, json.data);
+          return json.data;
+        }
+      }
+    } catch {
+      // modo prévia local
+    }
     return getLocalOrders();
   },
 
@@ -2782,8 +2831,23 @@ export const API = {
     return readLocal(CONFIG.STORAGE_KEYS.ACTIVITY_LOGS, []);
   },
 
-  // --- PRODUTOS ADMIN CRUD + CSV ---
+  // --- PRODUTOS ADMIN CRUD + SUPABASE STORAGE + CSV ---
   async adminGetProducts() {
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products`, {
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (Array.isArray(json.data)) {
+          writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, json.data);
+          return { mode: 'server', data: json.data };
+        }
+      }
+    } catch {
+      // modo prévia local
+    }
     return { mode: 'preview_local', data: getLocalProducts() };
   },
 
@@ -2825,8 +2889,30 @@ export const API = {
       featured: Boolean(productData.featured),
       active: productData.active !== false,
       allowsCustomization: productData.allowsCustomization !== false,
+      isDemoExample: false,
       updatedAt: new Date().toISOString()
     };
+
+    try {
+      const session = this.getAdminSession();
+      const endpoint = existingId
+        ? `${CONFIG.API_BASE_URL}/admin/products/${encodeURIComponent(existingId)}`
+        : `${CONFIG.API_BASE_URL}/admin/products`;
+      const resp = await fetchWithTimeout(endpoint, {
+        method: existingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
+        body: JSON.stringify(normalized)
+      }, 4000);
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json.data) {
+          recordActivity(existingId ? 'Editou produto' : 'Adicionou produto', normalized.name);
+          return json.data;
+        }
+      }
+    } catch {
+      // fallback modo prévia local
+    }
 
     if (existingId) {
       const idx = list.findIndex(p => p.id === existingId);
@@ -2856,6 +2942,19 @@ export const API = {
   },
 
   async adminToggleProduct(id) {
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products/${encodeURIComponent(id)}/toggle`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      }, 3000);
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json.data) return json.data;
+      }
+    } catch {
+      // fallback modo prévia local
+    }
     const list = getLocalProducts();
     const idx = list.findIndex(p => p.id === id);
     if (idx === -1) return null;
@@ -2867,6 +2966,16 @@ export const API = {
   },
 
   async adminDeleteProduct(id) {
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/products/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      }, 3000);
+      if (resp.ok) return true;
+    } catch {
+      // fallback modo prévia local
+    }
     const list = getLocalProducts();
     const target = list.find(p => p.id === id);
     writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, list.filter(p => p.id !== id));
@@ -2875,7 +2984,23 @@ export const API = {
   },
 
   async adminUploadImage(file) {
-    return compressImageFile(file, 850, 0.82);
+    const dataUrl = await compressImageFile(file, 850, 0.82);
+    // Quando conectado ao servidor Vercel + Supabase Storage, envia direto para o bucket product-images
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
+        body: JSON.stringify({ dataUrl, filename: file?.name || 'manto.jpg' })
+      }, 8000);
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json.url) return json.url;
+      }
+    } catch {
+      // fallback para DataURL comprimido na prévia local
+    }
+    return dataUrl;
   },
 
   // --- EXPORTAÇÃO E IMPORTAÇÃO CSV ---
@@ -3259,7 +3384,7 @@ export const API = {
     const s = getLocalSettings();
     const cfg = s.notifications || CONFIG.DEFAULT_SETTINGS.notifications;
     const ev = cfg.events || {};
-    const ownerEmail = s.ownerEmail || 'admin@deximports.com.br';
+    const ownerEmail = s.ownerEmail || 'contato@rwcdigital.com.br';
     const order = payload.order;
     const total = Number(order?.pricing?.total ?? order?.total ?? 0);
     const pmLabel = order?.paymentMethod === 'credit_card'
@@ -3413,7 +3538,7 @@ export const API = {
       orderId: `DEX-TESTE-${Date.now().toString().slice(-4)}`,
       status: 'aguardando_pagamento',
       paymentMethod: 'pix',
-      customer: { name: 'Cliente Teste DEX', email: s.ownerEmail || 'cliente@exemplo.com', phone: '(11) 99999-0000' },
+      customer: { name: 'Cliente Teste DEX', email: s.ownerEmail || 'contato@rwcdigital.com.br', phone: '(11) 98888-7766' },
       items: [{ id: 'manto-001', name: 'Camisa Flamengo I 24/25 All Sponsors - Titular', size: 'G', quantity: 1, price: 149.90 }],
       pricing: { subtotal: 149.90, shipping: 19.90, discount: 7.50, total: 162.30 }
     };

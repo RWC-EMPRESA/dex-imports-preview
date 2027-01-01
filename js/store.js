@@ -94,14 +94,23 @@ function applyStoreSettingsToDOM(s) {
   toggleSection('categorias', sec.categorias !== false);
   toggleSection('ligas', sec.ligas !== false);
 
-  // WhatsApp & Instagram
-  const waClean = String(s.whatsapp || '5511999999999').replace(/\D/g, '');
+  // WhatsApp & Instagram (WhatsApp oculto na loja até o dono preencher o número real no Painel ADM)
+  const waRawDigits = String(s.whatsapp || '').replace(/\D/g, '');
+  const waClean = waRawDigits === '5511999999999' ? '' : waRawDigits;
   const waMsg = encodeURIComponent(`Olá! Vim pelo site da ${name} e gostaria de saber mais sobre as camisas.`);
-  const waUrl = `https://wa.me/${waClean}?text=${waMsg}`;
-  document.querySelectorAll('[data-whatsapp-link]').forEach(a => (a.href = waUrl));
+  const waUrl = waClean ? `https://wa.me/${waClean.startsWith('55') ? waClean : '55' + waClean}?text=${waMsg}` : '#';
+  document.querySelectorAll('[data-whatsapp-link]').forEach(a => {
+    if (waClean) {
+      a.href = waUrl;
+      a.style.display = '';
+    } else {
+      a.href = '#';
+      a.style.display = 'none';
+    }
+  });
 
   const waDisplay = document.getElementById('footerWhatsappText');
-  if (waDisplay) waDisplay.textContent = formatWhatsappDisplay(waClean);
+  if (waDisplay) waDisplay.textContent = waClean ? formatWhatsappDisplay(waClean) : '';
 
   const igRaw = (s.instagram || '@deximports').trim();
   const igHandle = igRaw.startsWith('@') ? igRaw : `@${igRaw}`;
@@ -377,20 +386,21 @@ function renderCatalog() {
   }
 
   if (products.length === 0) {
-    const waClean = String(storeSettings.whatsapp || '5511999999999').replace(/\D/g, '');
-    const waEncomenda = `https://wa.me/${waClean}?text=${encodeURIComponent(`Olá! Procurei "${activeTeamFilter || activeSearch || activeCategory}" na ${storeSettings.storeName} e gostaria de encomendar.`)}`;
+    const waRaw = String(storeSettings.whatsapp || '').replace(/\D/g, '');
+    const waClean = waRaw === '5511999999999' ? '' : waRaw;
+    const waEncomenda = waClean
+      ? `https://wa.me/${waClean.startsWith('55') ? waClean : '55' + waClean}?text=${encodeURIComponent(`Olá! Procurei "${activeTeamFilter || activeSearch || activeCategory}" na ${storeSettings.storeName} e gostaria de encomendar.`)}`
+      : '';
     container.innerHTML = `
       <div class="empty-catalog-box" style="grid-column: 1 / -1;">
         <div class="empty-state-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
         <h3>Nenhum manto encontrado neste filtro</h3>
-        <p>Trabalhamos sob encomenda com todos os clubes e seleções. Limpe o filtro ou chame no WhatsApp!</p>
+        <p>Trabalhamos sob encomenda com todos os clubes e seleções. Limpe o filtro para ver todo o catálogo!</p>
         <div class="empty-catalog-actions">
           <button type="button" class="btn-sports-cta" id="btnResetEmptyFilter" style="padding: 12px 22px; font-size: 13px;">
             <i class="fa-solid fa-rotate-left"></i> Ver Todos os Mantos
           </button>
-          <a href="${waEncomenda}" target="_blank" rel="noopener noreferrer" class="btn-secondary-outline">
-            <i class="fa-brands fa-whatsapp"></i> Pedir por Encomenda
-          </a>
+          ${waEncomenda ? `<a href="${waEncomenda}" target="_blank" rel="noopener noreferrer" class="btn-secondary-outline"><i class="fa-brands fa-whatsapp"></i> Pedir por Encomenda</a>` : ''}
         </div>
       </div>
     `;

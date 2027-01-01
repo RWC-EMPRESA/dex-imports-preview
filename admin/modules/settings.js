@@ -315,7 +315,7 @@ export async function renderUsersAndStore(container, ui) {
         <p class="card-desc">Informações gerais exibidas no site e buscadores.</p>
         <div class="field-group"><label>Nome da Loja</label><input type="text" id="stName" class="field-input" value="${ui.esc(s.storeName)}" required></div>
         <div class="form-grid-2">
-          <div class="field-group"><label>WhatsApp (com DDD)</label><input type="text" id="stWa" class="field-input" value="${ui.esc(s.whatsapp)}"></div>
+          <div class="field-group"><label>WhatsApp da loja (com DDI/DDD)</label><input type="text" id="stWa" class="field-input" placeholder="Deixe vazio ou informe 5511987654321" value="${ui.esc(s.whatsapp || '')}"></div>
           <div class="field-group"><label>Instagram</label><input type="text" id="stIg" class="field-input" value="${ui.esc(s.instagram)}"></div>
         </div>
         <div class="field-group"><label>SEO — Título da Home (Google)</label><input type="text" id="stSeoTitle" class="field-input" value="${ui.esc(s.seoTitle || '')}"></div>
