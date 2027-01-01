@@ -1044,6 +1044,10 @@ export async function dispatchBrowserPushNotification({ title, body, section = '
 
   const payload = { title, body, section, orderId, productId, tag: tag || `dex-${Date.now()}` };
 
+  const iconPath = window.location.pathname.includes('/admin')
+    ? './icons/icon-192.png'
+    : './admin/icons/icon-192.png';
+
   // Preferir Service Worker quando registrado (suporte completo em PWA / Android / tela cheia)
   try {
     if ('serviceWorker' in navigator) {
@@ -1059,8 +1063,8 @@ export async function dispatchBrowserPushNotification({ title, body, section = '
         if (productId) params.set('product', productId);
         await reg.showNotification(title, {
           body,
-          icon: './icons/icon-192.png',
-          badge: './icons/icon-192.png',
+          icon: iconPath,
+          badge: iconPath,
           vibrate: [200, 90, 200],
           tag: payload.tag,
           data: { url: `./?${params.toString()}`, section, orderId, productId }
@@ -1075,7 +1079,7 @@ export async function dispatchBrowserPushNotification({ title, body, section = '
   try {
     const n = new Notification(title, {
       body,
-      icon: './icons/icon-192.png',
+      icon: iconPath,
       tag: payload.tag
     });
     n.onclick = () => {
