@@ -1,10 +1,12 @@
-import { API } from '../js/api.js';
+import { API, dispatchBrowserPushNotification } from '../js/api.js';
+import { CONFIG } from '../js/config.js';
 import { renderDashboard } from './modules/dashboard.js';
 import { renderProductsSection, renderStockSection } from './modules/products.js';
-import { renderOrdersSection, renderCustomersSection } from './modules/orders.js';
+import { renderOrdersSection, renderCustomersSection, openOrderModalById } from './modules/orders.js';
 import { renderCouponsAndPromos, renderVitrineSection, renderCategoriesAndTeams } from './modules/marketing.js';
 import { renderShippingAndPayments, renderReviewsAndPages, renderMarketingTools, renderUsersAndStore } from './modules/settings.js';
 import { renderPaymentsSection } from './modules/payments.js';
+import { renderNotificationsSection, formatRelativeTime } from './modules/notifications.js';
 
 const SECTION_TITLES = {
   dashboard: 'Dashboard & Relatórios',
@@ -18,6 +20,7 @@ const SECTION_TITLES = {
   avaliacoes: 'Avaliações & Páginas',
   marketing: 'Marketing & WhatsApp',
   pagamentos: 'Pagamentos — Mercado Pago',
+  notificacoes: 'Notificações & Alertas',
   frete: 'Frete & Entrega',
   usuarios: 'Usuários, Segurança & Loja'
 };
@@ -164,6 +167,57 @@ export const AdminUI = {
         payDot.title = 'Mercado Pago: Não conectado';
       }
     }
+    this.refreshNotificationBell();
+  },
+
+  refreshNotificationBell() {
+    const unread = API.getUnreadNotificationsCount();
+    const bellBadge = document.getElementById('notifBellBadge');
+    const sideBadge = document.getElementById('badgeNotifSidebar');
+    if (bellBadge) {
+      bellBadge.textContent = unread > 99 ? '99+' : String(unread);
+      bellBadge.style.display = unread > 0 ? 'inline-flex' : 'none';
+    }
+    if (sideBadge) {
+      sideBadge.textContent = unread > 99 ? '99+' : String(unread);
+      sideBadge.style.display = unread > 0 ? 'inline-block' : 'none';
+    }
+    if (document.getElementById('notifPopover')?.classList.contains('open')) {
+      renderNotificationPopover();
+    }
+  },
+
+  async requestPushPermission() {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      this.toast('Neste aparelho, adicione o painel à Tela de Início para ativar Push.');
+      return 'unsupported';
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      refreshPushBanner();
+      if (perm === 'granted') {
+        this.toast('✓ Push autorizado! Você será avisado na hora quando entrar pedido ou pagamento.');
+      } else if (perm === 'denied') {
+        this.toast('Push bloqueado no navegador. Libere no cadeado da barra de endereço.');
+      }
+      return perm;
+    } catch {
+      return 'default';
+    }
+  },
+
+  async openOrderById(orderId) {
+    if (!orderId) return;
+    closeNotifPopover();
+    activeSection = 'pedidos';
+    document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-section') === 'pedidos'));
+    document.querySelectorAll('.panel-section').forEach(s => s.classList.toggle('active', s.id === 'sec-pedidos'));
+    const titleEl = document.getElementById('topbarPageTitle');
+    if (titleEl) titleEl.textContent = SECTION_TITLES.pedidos;
+    closeSidebar();
+    const container = document.getElementById('sec-pedidos');
+    await renderOrdersSection(container, AdminUI);
+    await openOrderModalById(orderId, container, AdminUI);
   },
 
   esc(str) {
@@ -198,9 +252,168 @@ async function renderCurrentSection() {
     case 'avaliacoes': return renderReviewsAndPages(container, AdminUI);
     case 'marketing': return renderMarketingTools(container, AdminUI);
     case 'pagamentos': return renderPaymentsSection(container, AdminUI);
+    case 'notificacoes': return renderNotificationsSection(container, AdminUI);
     case 'frete': return renderShippingAndPayments(container, AdminUI);
     case 'usuarios': return renderUsersAndStore(container, AdminUI);
   }
+}
+
+function closeNotifPopover() {
+  document.getElementById('notifPopover')?.classList.remove('open');
+}
+
+function renderNotificationPopover() {
+  const listEl = document.getElementById('notifPopoverList');
+  if (!listEl) return;
+  const items = API.getNotifications();
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="notif-empty">Nenhuma notificação por enquanto.</div>`;
+    return;
+  }
+
+  const iconMap = {
+    new_order: { icon: 'fa-bag-shopping', cls: 'is-order' },
+    payment_approved: { icon: 'fa-circle-check', cls: 'is-paid' },
+    cancelled: { icon: 'fa-ban', cls: 'is-cancel' },
+    low_stock: { icon: 'fa-boxes-stacked', cls: 'is-stock' },
+    new_review: { icon: 'fa-star', cls: 'is-review' }
+  };
+
+  listEl.innerHTML = items.slice(0, 20).map(n => {
+    const ic = iconMap[n.type] || { icon: 'fa-bell', cls: 'is-order' };
+    return `
+      <div class="notif-item ${n.read ? 'is-read' : 'is-unread'}" data-ntf-open="${AdminUI.esc(n.id)}">
+        <div class="notif-item-icon ${ic.cls}">
+          <i class="fa-solid ${ic.icon}"></i>
+        </div>
+        <div class="notif-item-body">
+          <div class="notif-item-top">
+            <strong>${AdminUI.esc(n.title)}</strong>
+            <span class="notif-item-time">${formatRelativeTime(n.createdAt)}</span>
+          </div>
+          <p>${AdminUI.esc(n.body)}</p>
+          <div class="notif-item-actions">
+            <span class="notif-item-cta">${n.section === 'pedidos' ? 'Abrir pedido →' : n.section === 'estoque' ? 'Ver estoque →' : 'Visualizar →'}</span>
+            ${!n.read ? `<button type="button" class="notif-mark-one" data-ntf-read="${AdminUI.esc(n.id)}">Marcar lida</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-ntf-read]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      API.markNotificationRead(btn.getAttribute('data-ntf-read'));
+      AdminUI.refreshNotificationBell();
+      renderNotificationPopover();
+    });
+  });
+
+  listEl.querySelectorAll('[data-ntf-open]').forEach(row => {
+    row.addEventListener('click', async () => {
+      const id = row.getAttribute('data-ntf-open');
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      API.markNotificationRead(id);
+      AdminUI.refreshNotificationBell();
+      closeNotifPopover();
+
+      if (item.section === 'pedidos' && item.targetId) {
+        await AdminUI.openOrderById(item.targetId);
+      } else {
+        AdminUI.navigate(item.section || 'dashboard');
+      }
+    });
+  });
+}
+
+function refreshPushBanner() {
+  const banner = document.getElementById('pushTopbarBanner');
+  const msgEl = document.getElementById('pushTopbarBannerMsg');
+  const btnEnable = document.getElementById('btnTopbarEnablePush');
+  if (!banner) return;
+
+  if (sessionStorage.getItem('dex_push_banner_dismissed') === '1') {
+    banner.style.display = 'none';
+    return;
+  }
+
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    banner.style.display = 'flex';
+    if (msgEl) msgEl.innerHTML = '<strong>Instale o painel no celular:</strong> adicione à Tela de Início para receber avisos de pedidos em tempo real.';
+    if (btnEnable) btnEnable.style.display = 'none';
+    return;
+  }
+
+  if (Notification.permission === 'granted') {
+    banner.style.display = 'none';
+  } else if (Notification.permission === 'denied') {
+    banner.style.display = 'flex';
+    if (msgEl) msgEl.innerHTML = '<strong>Push bloqueado no navegador:</strong> libere Notificações no ícone de cadeado da barra de endereço para receber alertas de novos pedidos.';
+    if (btnEnable) btnEnable.style.display = 'none';
+  } else {
+    banner.style.display = 'flex';
+    if (msgEl) msgEl.innerHTML = '<strong>Ative os avisos no celular:</strong> autorize notificações push para saber na hora quando entrar pedido ou pagamento.';
+    if (btnEnable) btnEnable.style.display = 'inline-flex';
+  }
+}
+
+function registerAdminPwa() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__dexDeferredInstallPrompt = e;
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      const msg = event.data || {};
+      if (msg.type === 'DEX_OPEN_FROM_NOTIFICATION') {
+        if (msg.section === 'pedidos' && msg.orderId) {
+          AdminUI.openOrderById(msg.orderId);
+        } else if (msg.section) {
+          AdminUI.navigate(msg.section);
+        }
+      }
+    });
+  }
+
+  window.addEventListener('dex:open-from-notification', (e) => {
+    const d = e.detail || {};
+    if (d.section === 'pedidos' && d.orderId) {
+      AdminUI.openOrderById(d.orderId);
+    } else if (d.section) {
+      AdminUI.navigate(d.section);
+    }
+  });
+
+  window.addEventListener('dex:notification', () => {
+    AdminUI.refreshNotificationBell();
+  });
+
+  // Escuta novos eventos vindos da aba da loja (ex.: cliente finalizou pedido em outra aba)
+  let lastSeenNotifId = API.getNotifications()[0]?.id || '';
+  window.addEventListener('storage', (e) => {
+    if (e.key === CONFIG.STORAGE_KEYS.NOTIFICATIONS) {
+      const latest = API.getNotifications()[0];
+      AdminUI.refreshNotificationBell();
+      AdminUI.refreshBadges();
+      if (latest && latest.id !== lastSeenNotifId) {
+        lastSeenNotifId = latest.id;
+        dispatchBrowserPushNotification({
+          title: latest.title,
+          body: latest.body,
+          section: latest.section,
+          orderId: latest.section === 'pedidos' ? latest.targetId : '',
+          productId: latest.section === 'estoque' ? latest.targetId : '',
+          tag: latest.id
+        });
+        AdminUI.toast(`🔔 ${latest.title}`);
+      }
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -243,9 +456,45 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeSidebar();
+      closeNotifPopover();
       AdminUI.closeModal();
     }
   });
+
+  // Central de Notificações (Sino no topo)
+  const bellBtn = document.getElementById('btnNotifBell');
+  const popover = document.getElementById('notifPopover');
+  bellBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = popover?.classList.toggle('open');
+    if (isOpen) renderNotificationPopover();
+  });
+  document.addEventListener('click', (e) => {
+    if (popover?.classList.contains('open') && !e.target.closest('.notif-bell-wrap')) {
+      closeNotifPopover();
+    }
+  });
+  document.getElementById('btnMarkAllRead')?.addEventListener('click', () => {
+    API.markAllNotificationsRead();
+    AdminUI.refreshNotificationBell();
+    renderNotificationPopover();
+    AdminUI.toast('Todas as notificações foram marcadas como lidas.');
+  });
+  document.getElementById('btnGoNotifSettings')?.addEventListener('click', () => {
+    closeNotifPopover();
+    AdminUI.navigate('notificacoes');
+  });
+
+  // Banner Push não autorizado
+  document.getElementById('btnTopbarEnablePush')?.addEventListener('click', () => AdminUI.requestPushPermission());
+  document.getElementById('btnDismissPushBanner')?.addEventListener('click', () => {
+    sessionStorage.setItem('dex_push_banner_dismissed', '1');
+    refreshPushBanner();
+  });
+
+  registerAdminPwa();
+  refreshPushBanner();
+  AdminUI.refreshNotificationBell();
 
   // Modal fechar
   document.getElementById('btnCloseGenericModal')?.addEventListener('click', () => AdminUI.closeModal());
@@ -259,5 +508,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.href = 'login/';
   });
 
-  await renderCurrentSection();
+  // Deep-link vindo de notificação Push / E-mail (?section=pedidos&order=DEX-...)
+  const params = new URLSearchParams(window.location.search);
+  const deepOrder = params.get('order');
+  const deepSection = params.get('section');
+  if (deepOrder) {
+    await AdminUI.openOrderById(deepOrder);
+  } else if (deepSection && SECTION_TITLES[deepSection]) {
+    AdminUI.navigate(deepSection);
+  } else {
+    await renderCurrentSection();
+  }
 });

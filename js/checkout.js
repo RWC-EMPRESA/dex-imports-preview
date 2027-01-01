@@ -32,6 +32,12 @@ function applyCheckoutConfig(s) {
   document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = words.slice(1).join(' ') || 'IMPORTS'));
   document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
 
+  const waDigits = String(s.whatsapp || '5511999999999').replace(/\D/g, '');
+  const waMsg = encodeURIComponent(`Olá! Estou finalizando um pedido na ${name} e tenho uma dúvida.`);
+  document.querySelectorAll('[data-whatsapp-link]').forEach(a => {
+    a.href = `https://wa.me/${waDigits.startsWith('55') ? waDigits : '55' + waDigits}?text=${waMsg}`;
+  });
+
   // Selo de simulação (mantido enquanto não houver credencial de produção conectada em servidor real)
   const pubPay = API.getPublicPaymentStatus();
   const simBanner = document.getElementById('previewSimBanner');

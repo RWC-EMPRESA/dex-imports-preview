@@ -1676,3 +1676,360 @@ textarea:focus-visible {
   .webhook-copy-row .btn-neon-admin { width: 100%; min-height: 44px; }
   .btn-webhook-sim { min-height: 44px; }
 }
+
+
+/* ========================================================
+   CENTRAL DE NOTIFICAÇÕES (SINO), BANNER PUSH, E-MAILS & WHATSAPP FASE 2
+   ======================================================== */
+.notif-bell-wrap {
+  position: relative;
+}
+
+.btn-notif-bell {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.15s ease;
+}
+.btn-notif-bell:hover {
+  background: #000;
+  color: var(--neon);
+  border-color: #000;
+}
+
+.notif-bell-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
+
+.notif-popover {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 370px;
+  max-width: calc(100vw - 20px);
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24);
+  z-index: 160;
+  overflow: hidden;
+}
+.notif-popover.open { display: block; }
+
+.notif-popover-head {
+  padding: 13px 15px;
+  background: #0a0a0a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notif-popover-head strong { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.notif-link-btn {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--neon);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.notif-popover-foot .notif-link-btn {
+  color: #0f172a;
+}
+.notif-popover-foot .notif-link-btn:hover { color: var(--neon-dark); }
+
+.notif-popover-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.notif-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.notif-item:hover { background: #f8fafc; }
+.notif-item.is-unread {
+  background: #f0fdf4;
+  border-left: 3px solid var(--neon-dark);
+}
+
+.notif-item-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.notif-item-icon.is-order { background: #dbeafe; color: #2563eb; }
+.notif-item-icon.is-paid { background: #dcfce7; color: #059669; }
+.notif-item-icon.is-cancel { background: #fee2e2; color: #dc2626; }
+.notif-item-icon.is-stock { background: #fef3c7; color: #d97706; }
+.notif-item-icon.is-review { background: #f3e8ff; color: #7c3aed; }
+
+.notif-item-body { flex: 1; min-width: 0; }
+.notif-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.notif-item-top strong { font-size: 12.5px; color: var(--text); line-height: 1.3; }
+.notif-item-time { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.notif-item-body p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.notif-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notif-item-cta {
+  font-size: 11px;
+  font-weight: 800;
+  color: #059669;
+}
+.notif-mark-one {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.notif-popover-foot {
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+/* Banner de aviso Push não autorizado no topo */
+.push-topbar-banner {
+  background: #fef3c7;
+  border-bottom: 1px solid #f59e0b;
+  color: #78350f;
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.push-topbar-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 220px;
+}
+.push-topbar-banner-text i { color: #d97706; font-size: 15px; flex-shrink: 0; }
+.push-topbar-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-push-banner-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #78350f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-push-banner-close:hover { background: rgba(120, 53, 15, 0.12); }
+
+/* Tela Notificações */
+.notif-permission-callout {
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  color: #1e3a8a;
+  border-radius: var(--radius);
+  padding: 15px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.notif-permission-callout.is-blocked {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+.notif-permission-callout-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+.notif-permission-callout-body i { font-size: 20px; margin-top: 2px; flex-shrink: 0; }
+.notif-permission-callout-body strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.notif-permission-callout-body p { font-size: 12.5px; margin: 0; opacity: 0.92; }
+
+.notif-channel-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.notif-channel-input-row .field-input { flex: 1; min-width: 0; }
+
+.notif-pwa-actions-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.notif-email-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+  flex-wrap: wrap;
+}
+.notif-email-main { flex: 1; min-width: 200px; }
+.notif-email-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.notif-email-time { font-size: 11px; color: var(--muted); }
+.notif-email-subject { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.notif-email-to { font-size: 11.5px; color: var(--muted); }
+
+.email-html-preview-frame {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: #f1f5f9;
+  overflow-x: auto;
+}
+
+/* Fase 2 WhatsApp Business API Oficial */
+.wa-phase2-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-left: 4px solid #b45309;
+  color: #78350f;
+  padding: 12px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.wa-phase2-warning i { font-size: 16px; margin-top: 2px; flex-shrink: 0; }
+
+.wa-template-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+}
+.wa-template-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.wa-template-head code {
+  background: #0f172a;
+  color: var(--neon);
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.wa-template-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.wa-template-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.wa-composer-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .btn-notif-bell {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .notif-popover {
+    position: fixed;
+    top: calc(60px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+  }
+  .push-topbar-banner { padding: 10px 12px; }
+  .notif-channel-input-row { flex-direction: column; }
+  .notif-channel-input-row button { width: 100%; }
+  .notif-pwa-actions-grid { grid-template-columns: 1fr; }
+}

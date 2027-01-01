@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DEX IMPORTS | Painel Administrativo V2</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DEX Admin">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,6 +82,9 @@
         <button type="button" class="nav-item-btn" data-section="pagamentos" data-owner-only="true">
           <i class="fa-solid fa-credit-card"></i> Pagamentos <span class="nav-status-dot status-off" id="badgePaymentStatus" title="Status Mercado Pago"></span>
         </button>
+        <button type="button" class="nav-item-btn" data-section="notificacoes" data-owner-only="true">
+          <i class="fa-solid fa-bell"></i> Notificações <span class="nav-badge" id="badgeNotifSidebar" style="display:none;">0</span>
+        </button>
         <button type="button" class="nav-item-btn" data-section="frete" data-owner-only="true">
           <i class="fa-solid fa-truck-fast"></i> Frete &amp; Entrega
         </button>
@@ -96,6 +105,27 @@
         </div>
 
         <div class="topbar-actions">
+          <div class="notif-bell-wrap">
+            <button type="button" class="btn-notif-bell" id="btnNotifBell" aria-label="Central de notificações" title="Central de notificações">
+              <i class="fa-solid fa-bell"></i>
+              <span class="notif-bell-badge" id="notifBellBadge" style="display:none;">0</span>
+            </button>
+            <div class="notif-popover" id="notifPopover" aria-label="Notificações recentes">
+              <div class="notif-popover-head">
+                <strong>Notificações</strong>
+                <div class="notif-popover-head-actions">
+                  <button type="button" class="notif-link-btn" id="btnMarkAllRead">Marcar todas como lidas</button>
+                </div>
+              </div>
+              <div class="notif-popover-list" id="notifPopoverList"></div>
+              <div class="notif-popover-foot">
+                <button type="button" class="notif-link-btn" id="btnGoNotifSettings" data-owner-only="true">
+                  <i class="fa-solid fa-sliders"></i> Configurar alertas &amp; Push
+                </button>
+              </div>
+            </div>
+          </div>
+
           <a href="../index.html" target="_blank" rel="noopener noreferrer" class="btn-top-store">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Ver Loja</span>
           </a>
@@ -104,6 +134,18 @@
           </button>
         </div>
       </header>
+
+      <!-- Aviso de Push não autorizado (visível quando permissão não foi concedida) -->
+      <div class="push-topbar-banner" id="pushTopbarBanner" style="display:none;">
+        <div class="push-topbar-banner-text">
+          <i class="fa-solid fa-bell"></i>
+          <span id="pushTopbarBannerMsg"><strong>Ative os avisos no celular:</strong> autorize notificações push para saber na hora quando entrar pedido ou pagamento.</span>
+        </div>
+        <div class="push-topbar-banner-actions">
+          <button type="button" class="btn-neon-admin" id="btnTopbarEnablePush" style="padding:7px 12px; font-size:11px;">Ativar Push</button>
+          <button type="button" class="btn-push-banner-close" id="btnDismissPushBanner" aria-label="Dispensar aviso"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
 
       <main class="admin-content-area">
         <section id="sec-dashboard" class="panel-section active"></section>
@@ -117,6 +159,7 @@
         <section id="sec-avaliacoes" class="panel-section"></section>
         <section id="sec-marketing" class="panel-section"></section>
         <section id="sec-pagamentos" class="panel-section"></section>
+        <section id="sec-notificacoes" class="panel-section"></section>
         <section id="sec-frete" class="panel-section"></section>
         <section id="sec-usuarios" class="panel-section"></section>
       </main>

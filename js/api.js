@@ -942,13 +942,251 @@ function restoreOrderStockInternal(order, reason = 'Devolução de estoque') {
   return stockChanged;
 }
 
+// ========================================================
+// NOTIFICAÇÕES, PUSH, SOM/VIBRAÇÃO, E-MAILS & WHATSAPP (FASE 1 + FASE 2)
+// ========================================================
+export function formatIntlWhatsApp(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 15);
+  if (!digits) return '';
+  if (digits.startsWith('55')) {
+    const rest = digits.slice(2);
+    if (rest.length <= 2) return `+55 (${rest}`;
+    if (rest.length <= 6) return `+55 (${rest.slice(0, 2)}) ${rest.slice(2)}`;
+    if (rest.length <= 10) return `+55 (${rest.slice(0, 2)}) ${rest.slice(2, 6)}-${rest.slice(6)}`;
+    return `+55 (${rest.slice(0, 2)}) ${rest.slice(2, 7)}-${rest.slice(7, 11)}`;
+  }
+  if (digits.length <= 2) return `+${digits}`;
+  return `+${digits.slice(0, 2)} ${digits.slice(2)}`;
+}
+
+export function validateIntlWhatsApp(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return { valid: false, digits: '', error: 'Informe o WhatsApp do dono com DDI e DDD (ex.: +55 (11) 99999-9999).' };
+  if (digits.startsWith('55')) {
+    if (digits.length < 12 || digits.length > 13) {
+      return { valid: false, digits, error: 'Para Brasil (+55), informe DDI + DDD + número completo (12 ou 13 dígitos).' };
+    }
+    return { valid: true, digits, error: '' };
+  }
+  if (digits.length < 10 || digits.length > 15) {
+    return { valid: false, digits, error: 'Informe um número internacional válido com DDI e DDD (10 a 15 dígitos).' };
+  }
+  return { valid: true, digits, error: '' };
+}
+
+export function maskGenericSecret(secret) {
+  const clean = String(secret || '').trim();
+  if (!clean) return '';
+  const prefix = clean.slice(0, Math.min(4, clean.length));
+  const tail = clean.slice(-4);
+  return `${prefix}••••••••••••••••${tail}`;
+}
+
+export function playNotificationChime() {
+  try {
+    const settings = getLocalSettings();
+    if (settings.notifications?.ownerSoundEnabled === false) return;
+    if (typeof window === 'undefined') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.13 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.13);
+      osc.stop(now + idx * 0.13 + 0.25);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {
+    // Alguns navegadores exigem interação prévia do usuário para reproduzir áudio
+  }
+}
+
+export function triggerDeviceVibration() {
+  try {
+    const settings = getLocalSettings();
+    if (settings.notifications?.ownerVibrationEnabled === false) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([180, 90, 180]);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function dispatchBrowserPushNotification({ title, body, section = 'pedidos', orderId = '', productId = '', tag = '' }) {
+  const settings = getLocalSettings();
+  if (settings.notifications?.ownerPushEnabled === false) {
+    return { delivered: false, reason: 'push_disabled_in_settings' };
+  }
+
+  playNotificationChime();
+  triggerDeviceVibration();
+
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return { delivered: false, reason: 'unsupported' };
+  }
+  if (Notification.permission !== 'granted') {
+    return { delivered: false, reason: Notification.permission };
+  }
+
+  const payload = { title, body, section, orderId, productId, tag: tag || `dex-${Date.now()}` };
+
+  // Preferir Service Worker quando registrado (suporte completo em PWA / Android / tela cheia)
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.active) {
+        reg.active.postMessage({ type: 'DEX_SHOW_PUSH', payload });
+        return { delivered: true, channel: 'service_worker' };
+      }
+      if (reg && typeof reg.showNotification === 'function') {
+        const params = new URLSearchParams();
+        if (section) params.set('section', section);
+        if (orderId) params.set('order', orderId);
+        if (productId) params.set('product', productId);
+        await reg.showNotification(title, {
+          body,
+          icon: './icons/icon-192.png',
+          badge: './icons/icon-192.png',
+          vibrate: [200, 90, 200],
+          tag: payload.tag,
+          data: { url: `./?${params.toString()}`, section, orderId, productId }
+        });
+        return { delivered: true, channel: 'sw_registration' };
+      }
+    }
+  } catch {
+    // Fallback para Notification direta
+  }
+
+  try {
+    const n = new Notification(title, {
+      body,
+      icon: './icons/icon-192.png',
+      tag: payload.tag
+    });
+    n.onclick = () => {
+      window.focus();
+      window.dispatchEvent(new CustomEvent('dex:open-from-notification', {
+        detail: { section, orderId, productId }
+      }));
+      n.close();
+    };
+    return { delivered: true, channel: 'browser_notification' };
+  } catch (err) {
+    return { delivered: false, reason: err.message };
+  }
+}
+
+const DEFAULT_NOTIFICATIONS = [
+  {
+    id: 'ntf-demo-1',
+    type: 'new_order',
+    title: 'Novo pedido recebido — DEX-DEMO-1001',
+    body: 'Lucas Ferreira fez um pedido via PIX de R$ 147,31 (aguardando pagamento).',
+    section: 'pedidos',
+    targetId: 'DEX-DEMO-1001',
+    read: false,
+    createdAt: daysAgo(0.08)
+  },
+  {
+    id: 'ntf-demo-2',
+    type: 'payment_approved',
+    title: 'Pagamento aprovado — DEX-DEMO-1002',
+    body: 'Camila Andrade pagou R$ 309,80 no Cartão (3x). Pronto para separação!',
+    section: 'pedidos',
+    targetId: 'DEX-DEMO-1002',
+    read: false,
+    createdAt: daysAgo(0.9)
+  },
+  {
+    id: 'ntf-demo-3',
+    type: 'low_stock',
+    title: 'Estoque baixo — Camisa Flamengo I 24/25',
+    body: 'Tamanho GG está com apenas 2 unidade(s) e XGG esgotado.',
+    section: 'estoque',
+    targetId: 'manto-001',
+    read: false,
+    createdAt: daysAgo(0.3)
+  }
+];
+
+const DEFAULT_EMAIL_OUTBOX = [
+  {
+    id: 'eml-demo-1',
+    recipientType: 'owner',
+    to: 'admin@deximports.com.br',
+    subject: '[DEX IMPORTS] Novo pedido DEX-DEMO-1001 — R$ 147,31 (PIX)',
+    event: 'newOrder',
+    orderId: 'DEX-DEMO-1001',
+    status: 'simulado_previa',
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;"><div style="background:#0a0a0a;color:#fff;padding:16px 20px;"><strong style="color:#00e65b;">DEX IMPORTS</strong> • Novo pedido recebido</div><div style="padding:18px 20px;color:#0f172a;font-size:14px;"><p><strong>Pedido:</strong> DEX-DEMO-1001</p><p><strong>Cliente:</strong> Lucas Ferreira ((11) 98765-4321)</p><p><strong>Itens:</strong> 1x Camisa Flamengo I 24/25 (Tam. G)</p><p><strong>Pagamento:</strong> PIX • <strong>Total:</strong> R$ 147,31</p></div></div>',
+    createdAt: daysAgo(0.08)
+  },
+  {
+    id: 'eml-demo-2',
+    recipientType: 'customer',
+    to: 'camila.andrade@exemplo.com',
+    subject: 'Pagamento aprovado! Pedido DEX-DEMO-1002 — DEX IMPORTS',
+    event: 'paymentApproved',
+    orderId: 'DEX-DEMO-1002',
+    status: 'simulado_previa',
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;"><div style="background:#0a0a0a;color:#fff;padding:16px 20px;"><strong style="color:#00e65b;">DEX IMPORTS</strong> • Pagamento aprovado</div><div style="padding:18px 20px;color:#0f172a;font-size:14px;"><p>Olá <strong>Camila Andrade</strong>! Seu pagamento do pedido <strong>DEX-DEMO-1002</strong> (R$ 309,80) foi confirmado.</p><p>Assim que postarmos seu manto, enviaremos o código de rastreio por aqui e no WhatsApp.</p></div></div>',
+    createdAt: daysAgo(0.9)
+  }
+];
+
+const DEFAULT_WA_BUSINESS_PHASE2 = {
+  provider: 'meta_whatsapp_cloud_api',
+  phase: 2,
+  autoSendActive: false, // REGRA DE OURO: nunca envia WhatsApp automático sem credencial oficial Meta no servidor
+  status: 'inactive', // 'inactive' | 'configured_preview' | 'connected_server'
+  phoneNumberId: '',
+  wabaId: '',
+  hasAccessToken: false,
+  accessTokenMasked: '',
+  updatedAt: null
+};
+
+function getLocalNotifications() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.NOTIFICATIONS, DEFAULT_NOTIFICATIONS);
+}
+
+function getLocalEmailOutbox() {
+  return ensureSeed(CONFIG.STORAGE_KEYS.EMAIL_OUTBOX, DEFAULT_EMAIL_OUTBOX);
+}
+
+function getLocalWaBusinessConfig() {
+  const stored = readLocal(CONFIG.STORAGE_KEYS.WA_BUSINESS_PHASE2, null) || {};
+  // SEGURANÇA: nunca persiste nem devolve token bruto no frontend
+  const { accessToken: _drop, ...safe } = stored;
+  return { ...DEFAULT_WA_BUSINESS_PHASE2, ...safe, autoSendActive: Boolean(safe.status === 'connected_server') };
+}
+
 function getLocalSettings() {
   const stored = readLocal(CONFIG.STORAGE_KEYS.SETTINGS, null) || {};
+  const defNotif = CONFIG.DEFAULT_SETTINGS.notifications;
+  const stNotif = stored.notifications || {};
   return {
     ...CONFIG.DEFAULT_SETTINGS,
     ...stored,
     sections: { ...CONFIG.DEFAULT_SETTINGS.sections, ...(stored.sections || {}) },
-    whatsappTemplates: { ...CONFIG.DEFAULT_SETTINGS.whatsappTemplates, ...(stored.whatsappTemplates || {}) }
+    whatsappTemplates: { ...CONFIG.DEFAULT_SETTINGS.whatsappTemplates, ...(stored.whatsappTemplates || {}) },
+    notifications: {
+      ...defNotif,
+      ...stNotif,
+      events: { ...defNotif.events, ...(stNotif.events || {}) }
+    }
   };
 }
 
@@ -1145,11 +1383,19 @@ export const API = {
 
   async adminSaveSettings(settingsData) {
     const current = getLocalSettings();
+    const nextNotif = settingsData.notifications
+      ? {
+          ...current.notifications,
+          ...settingsData.notifications,
+          events: { ...current.notifications.events, ...(settingsData.notifications.events || {}) }
+        }
+      : current.notifications;
     const merged = {
       ...current,
       ...settingsData,
       sections: { ...current.sections, ...(settingsData.sections || {}) },
-      whatsappTemplates: { ...current.whatsappTemplates, ...(settingsData.whatsappTemplates || {}) }
+      whatsappTemplates: { ...current.whatsappTemplates, ...(settingsData.whatsappTemplates || {}) },
+      notifications: nextNotif
     };
     writeLocal(CONFIG.STORAGE_KEYS.SETTINGS, merged);
     recordActivity('Atualizou configurações da loja', merged.storeName);
@@ -2065,6 +2311,21 @@ export const API = {
     // 4. Marca carrinho abandonado como recuperado
     this.resolveAbandonedByContact(payload.customer?.email, payload.customer?.phone);
 
+    // 5. Dispara notificações automáticas (Central, Push, E-mail dono + cliente, e alerta de estoque baixo)
+    this.triggerStoreEventNotification('newOrder', { order: orderData });
+    const lowThreshold = Number(settings.lowStockThreshold ?? 3);
+    for (const item of calc.verifiedItems) {
+      const p = products.find(pr => pr.id === item.id);
+      if (p && p.stockBySize && p.stockBySize[item.size] !== undefined && Number(p.stockBySize[item.size]) <= lowThreshold) {
+        this.triggerStoreEventNotification('lowStock', {
+          productId: p.id,
+          productName: p.name,
+          size: item.size,
+          qty: Number(p.stockBySize[item.size])
+        });
+      }
+    }
+
     return {
       success: true,
       orderId,
@@ -2104,6 +2365,7 @@ export const API = {
       order.updatedAt = now;
       writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
       recordActivity('Webhook simulado: pagamento APROVADO', orderId);
+      this.triggerStoreEventNotification('paymentApproved', { order });
     } else if (action === 'expire') {
       const shouldRestock = settings.pixAutoCancelRestock !== false;
       order.status = 'cancelado';
@@ -2122,6 +2384,7 @@ export const API = {
       order.updatedAt = now;
       writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
       recordActivity('Pix expirado — pedido cancelado automaticamente', orderId);
+      this.triggerStoreEventNotification('pixExpiredOrCancelled', { order });
     }
 
     // Sincroniza LAST_ORDER para a tela pedido-sucesso.html refletir o status atualizado
@@ -2144,6 +2407,7 @@ export const API = {
     const orders = getLocalOrders();
     const idx = orders.findIndex(o => o.orderId === orderId);
     if (idx === -1) return null;
+    const prevStatus = orders[idx].status;
     orders[idx].status = status;
     if (status === 'pago' && !orders[idx].paidAt) {
       orders[idx].paidAt = new Date().toISOString();
@@ -2151,6 +2415,12 @@ export const API = {
     orders[idx].updatedAt = new Date().toISOString();
     writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
     recordActivity(`Alterou status do pedido para ${status.toUpperCase()}`, orderId);
+
+    if (status === 'pago' && prevStatus !== 'pago') {
+      this.triggerStoreEventNotification('paymentApproved', { order: orders[idx] });
+    } else if (status === 'enviado' && prevStatus !== 'enviado') {
+      this.triggerStoreEventNotification('orderShipped', { order: orders[idx] });
+    }
     return orders[idx];
   },
 
@@ -2177,6 +2447,7 @@ export const API = {
     orders[idx].updatedAt = new Date().toISOString();
     writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
     recordActivity('Cancelou pedido', `${orderId} (${orders[idx].cancelReason})`);
+    this.triggerStoreEventNotification('pixExpiredOrCancelled', { order: orders[idx] });
     return orders[idx];
   },
 
@@ -2259,6 +2530,7 @@ export const API = {
     };
     list.unshift(created);
     writeLocal(CONFIG.STORAGE_KEYS.REVIEWS, list);
+    this.triggerStoreEventNotification('newReview', { review: created });
     return created;
   },
 
@@ -2803,7 +3075,491 @@ export const API = {
     };
   },
 
-  // --- HELPER MENSAGEM WHATSAPP COM VARIÁVEIS ---
+  // --- CENTRAL DE NOTIFICAÇÕES, E-MAILS AUTOMÁTICOS & WHATSAPP FASE 2 ---
+  getNotifications() {
+    return getLocalNotifications().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+
+  getUnreadNotificationsCount() {
+    return getLocalNotifications().filter(n => !n.read).length;
+  },
+
+  pushNotificationEvent({ type, title, body, section = 'pedidos', targetId = '', meta = {}, firePush = true }) {
+    const list = getLocalNotifications();
+    const item = {
+      id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      type: type || 'info',
+      title: String(title || 'DEX IMPORTS'),
+      body: String(body || ''),
+      section,
+      targetId,
+      meta,
+      read: false,
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(item);
+    writeLocal(CONFIG.STORAGE_KEYS.NOTIFICATIONS, list.slice(0, 80));
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('dex:notification', { detail: item }));
+    }
+
+    if (firePush) {
+      dispatchBrowserPushNotification({
+        title: item.title,
+        body: item.body,
+        section: item.section,
+        orderId: section === 'pedidos' ? targetId : '',
+        productId: section === 'estoque' || section === 'produtos' ? targetId : '',
+        tag: `${type}-${targetId || item.id}`
+      });
+    }
+    return item;
+  },
+
+  markNotificationRead(id) {
+    const list = getLocalNotifications();
+    const idx = list.findIndex(n => n.id === id);
+    if (idx > -1) {
+      list[idx].read = true;
+      writeLocal(CONFIG.STORAGE_KEYS.NOTIFICATIONS, list);
+    }
+    return list;
+  },
+
+  markAllNotificationsRead() {
+    const list = getLocalNotifications().map(n => ({ ...n, read: true }));
+    writeLocal(CONFIG.STORAGE_KEYS.NOTIFICATIONS, list);
+    return list;
+  },
+
+  getEmailOutbox() {
+    return getLocalEmailOutbox().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+
+  buildOrderEmailHtml({ recipientType = 'owner', eventType = 'newOrder', order, settings = null, extra = {} }) {
+    const s = settings || getLocalSettings();
+    const storeName = s.storeName || 'DEX IMPORTS';
+    const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const pm = order?.paymentMethod === 'credit_card'
+      ? `Cartão (${order.installments || 1}x de ${formatBRL(order.installmentAmount || order.pricing?.total)})`
+      : order?.paymentMethod === 'boleto'
+        ? 'Boleto Bancário'
+        : 'PIX (Mercado Pago)';
+    const total = Number(order?.pricing?.total ?? order?.total ?? 0);
+    const itemsRows = (order?.items || [])
+      .map(it => `<tr><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${it.quantity}x ${esc(it.name)} (Tam. ${esc(it.size)})</td><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">${formatBRL((it.price || 0) * (it.quantity || 1))}</td></tr>`)
+      .join('');
+
+    const adminUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname.includes('/admin') ? window.location.pathname.replace(/\/[^/]*$/, '/') : '/admin/'}?section=pedidos&order=${encodeURIComponent(order?.orderId || '')}`
+      : `#pedido-${order?.orderId || ''}`;
+
+    const headings = {
+      newOrder: recipientType === 'owner' ? 'Novo pedido recebido na loja' : 'Recebemos o seu pedido!',
+      paymentApproved: recipientType === 'owner' ? 'Pagamento aprovado (pronto para envio)' : 'Seu pagamento foi aprovado!',
+      pixExpiredOrCancelled: 'Pedido cancelado / Pix expirado',
+      orderShipped: 'Seu pedido foi enviado!',
+      lowStock: 'Alerta de estoque baixo',
+      newReview: 'Nova avaliação aguardando moderação'
+    };
+
+    if (eventType === 'lowStock') {
+      return `
+        <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff;">
+          <div style="background:#0a0a0a;color:#fff;padding:18px 22px;">
+            <strong style="color:#00e65b;letter-spacing:.04em;">${esc(storeName)}</strong>
+            <div style="font-size:17px;font-weight:800;margin-top:4px;">${headings.lowStock}</div>
+          </div>
+          <div style="padding:20px 22px;color:#0f172a;font-size:14px;line-height:1.55;">
+            <p>O produto <strong>${esc(extra.productName)}</strong> (Tamanho <strong>${esc(extra.size)}</strong>) atingiu <strong>${extra.qty} unidade(s)</strong> em estoque.</p>
+            <p style="margin-top:16px;"><a href="#estoque" style="display:inline-block;background:#0a0a0a;color:#00e65b;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Gerenciar Estoque no Painel</a></p>
+          </div>
+        </div>
+      `;
+    }
+
+    if (eventType === 'newReview') {
+      return `
+        <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff;">
+          <div style="background:#0a0a0a;color:#fff;padding:18px 22px;">
+            <strong style="color:#00e65b;letter-spacing:.04em;">${esc(storeName)}</strong>
+            <div style="font-size:17px;font-weight:800;margin-top:4px;">${headings.newReview}</div>
+          </div>
+          <div style="padding:20px 22px;color:#0f172a;font-size:14px;line-height:1.55;">
+            <p><strong>Cliente:</strong> ${esc(extra.author)} • <strong>Nota:</strong> ${'★'.repeat(extra.rating || 5)}</p>
+            <p style="background:#f8fafc;padding:12px;border-radius:8px;border-left:3px solid #00e65b;">"${esc(extra.comment)}"</p>
+            <p style="margin-top:16px;"><a href="#avaliacoes" style="display:inline-block;background:#0a0a0a;color:#00e65b;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Moderar Avaliação no Painel</a></p>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff;">
+        <div style="background:#0a0a0a;color:#fff;padding:18px 22px;">
+          <strong style="color:#00e65b;letter-spacing:.04em;">${esc(storeName)}</strong>
+          <div style="font-size:17px;font-weight:800;margin-top:4px;">${headings[eventType] || 'Atualização do pedido'}</div>
+        </div>
+        <div style="padding:20px 22px;color:#0f172a;font-size:14px;line-height:1.55;">
+          ${recipientType === 'customer'
+            ? `<p>Olá <strong>${esc(order?.customer?.name || 'Cliente')}</strong>,</p>`
+            : `<p>Resumo do pedido para acompanhamento imediato:</p>`}
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin:12px 0;">
+            <div><strong>Pedido:</strong> ${esc(order?.orderId)}</div>
+            <div><strong>Cliente:</strong> ${esc(order?.customer?.name)} ${order?.customer?.phone ? `(${esc(order.customer.phone)})` : ''}</div>
+            <div><strong>Pagamento:</strong> ${esc(pm)}</div>
+            <div><strong>Total:</strong> <strong style="color:#059669;">${formatBRL(total)}</strong></div>
+            ${order?.trackingCode ? `<div><strong>Código de Rastreio:</strong> <code style="background:#fff;padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;">${esc(order.trackingCode)}</code></div>` : ''}
+            ${order?.cancelReason ? `<div style="color:#dc2626;"><strong>Motivo:</strong> ${esc(order.cancelReason)}</div>` : ''}
+          </div>
+          ${itemsRows ? `<table style="width:100%;border-collapse:collapse;font-size:13px;margin:12px 0;"><thead><tr style="background:#f1f5f9;"><th style="text-align:left;padding:7px 8px;">Item</th><th style="text-align:right;padding:7px 8px;">Valor</th></tr></thead><tbody>${itemsRows}</tbody></table>` : ''}
+          ${recipientType === 'owner'
+            ? `<p style="margin-top:18px;"><a href="${esc(adminUrl)}" data-open-order-link="${esc(order?.orderId || '')}" style="display:inline-block;background:#0a0a0a;color:#00e65b;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:800;">Abrir pedido no Painel ADM →</a></p>`
+            : `<p style="margin-top:14px;color:#475569;font-size:13px;">Qualquer dúvida, fale com a nossa equipe pelo WhatsApp da ${esc(storeName)}.</p>`}
+        </div>
+      </div>
+    `;
+  },
+
+  queueAutomatedEmail({ recipientType = 'owner', to, subject, html, event, orderId = '' }) {
+    if (!to) return null;
+    const entry = {
+      id: `eml-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      recipientType,
+      to: String(to).trim(),
+      subject: String(subject || 'Notificação DEX IMPORTS'),
+      html,
+      event,
+      orderId,
+      status: 'simulado_previa',
+      createdAt: new Date().toISOString()
+    };
+
+    // CHAMADA REAL AO SERVIDOR:
+    // Em produção, POST /api/v1/admin/notifications/send-email envia via Resend/SMTP usando credenciais no servidor.
+    if (CONFIG.API_BASE_URL && !_backendOfflineMemo) {
+      fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/notifications/send-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.getAdminSession()?.token || ''}`
+        },
+        body: JSON.stringify(entry)
+      }, 2500).catch(() => {});
+    }
+
+    const list = getLocalEmailOutbox();
+    list.unshift(entry);
+    writeLocal(CONFIG.STORAGE_KEYS.EMAIL_OUTBOX, list.slice(0, 60));
+    return entry;
+  },
+
+  triggerStoreEventNotification(eventKey, payload = {}) {
+    const s = getLocalSettings();
+    const cfg = s.notifications || CONFIG.DEFAULT_SETTINGS.notifications;
+    const ev = cfg.events || {};
+    const ownerEmail = s.ownerEmail || 'admin@deximports.com.br';
+    const order = payload.order;
+    const total = Number(order?.pricing?.total ?? order?.total ?? 0);
+    const pmLabel = order?.paymentMethod === 'credit_card'
+      ? `Cartão (${order.installments || 1}x)`
+      : order?.paymentMethod === 'boleto'
+        ? 'Boleto'
+        : 'PIX';
+
+    if (eventKey === 'newOrder' && order) {
+      if (ev.newOrder !== false) {
+        this.pushNotificationEvent({
+          type: 'new_order',
+          title: `Novo pedido — ${order.orderId}`,
+          body: `${order.customer?.name || 'Cliente'} comprou ${formatBRL(total)} via ${pmLabel}.`,
+          section: 'pedidos',
+          targetId: order.orderId
+        });
+        if (cfg.ownerEmailEnabled !== false && ownerEmail) {
+          this.queueAutomatedEmail({
+            recipientType: 'owner',
+            to: ownerEmail,
+            subject: `[${s.storeName}] Novo pedido ${order.orderId} — ${formatBRL(total)} (${pmLabel})`,
+            html: this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'newOrder', order, settings: s }),
+            event: 'newOrder',
+            orderId: order.orderId
+          });
+        }
+      }
+      if (cfg.customerEmailEnabled !== false && order.customer?.email) {
+        this.queueAutomatedEmail({
+          recipientType: 'customer',
+          to: order.customer.email,
+          subject: `Pedido recebido ${order.orderId} — ${s.storeName}`,
+          html: this.buildOrderEmailHtml({ recipientType: 'customer', eventType: 'newOrder', order, settings: s }),
+          event: 'newOrder',
+          orderId: order.orderId
+        });
+      }
+    }
+
+    if (eventKey === 'paymentApproved' && order) {
+      if (ev.paymentApproved !== false) {
+        this.pushNotificationEvent({
+          type: 'payment_approved',
+          title: `Pagamento aprovado — ${order.orderId}`,
+          body: `${order.customer?.name || 'Cliente'} confirmou ${formatBRL(total)} (${pmLabel}).`,
+          section: 'pedidos',
+          targetId: order.orderId
+        });
+        if (cfg.ownerEmailEnabled !== false && ownerEmail) {
+          this.queueAutomatedEmail({
+            recipientType: 'owner',
+            to: ownerEmail,
+            subject: `[${s.storeName}] Pagamento APROVADO — ${order.orderId} (${formatBRL(total)})`,
+            html: this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'paymentApproved', order, settings: s }),
+            event: 'paymentApproved',
+            orderId: order.orderId
+          });
+        }
+      }
+      if (cfg.customerEmailEnabled !== false && order.customer?.email) {
+        this.queueAutomatedEmail({
+          recipientType: 'customer',
+          to: order.customer.email,
+          subject: `Pagamento aprovado! Pedido ${order.orderId} — ${s.storeName}`,
+          html: this.buildOrderEmailHtml({ recipientType: 'customer', eventType: 'paymentApproved', order, settings: s }),
+          event: 'paymentApproved',
+          orderId: order.orderId
+        });
+      }
+    }
+
+    if (eventKey === 'pixExpiredOrCancelled' && order) {
+      if (ev.pixExpiredOrCancelled !== false) {
+        this.pushNotificationEvent({
+          type: 'cancelled',
+          title: `Pedido cancelado — ${order.orderId}`,
+          body: order.cancelReason || 'Pedido expirado ou cancelado.',
+          section: 'pedidos',
+          targetId: order.orderId
+        });
+        if (cfg.ownerEmailEnabled !== false && ownerEmail) {
+          this.queueAutomatedEmail({
+            recipientType: 'owner',
+            to: ownerEmail,
+            subject: `[${s.storeName}] Pedido cancelado / Pix expirado — ${order.orderId}`,
+            html: this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'pixExpiredOrCancelled', order, settings: s }),
+            event: 'pixExpiredOrCancelled',
+            orderId: order.orderId
+          });
+        }
+      }
+    }
+
+    if (eventKey === 'orderShipped' && order) {
+      if (cfg.customerEmailEnabled !== false && order.customer?.email) {
+        this.queueAutomatedEmail({
+          recipientType: 'customer',
+          to: order.customer.email,
+          subject: `Seu pedido ${order.orderId} foi enviado! ${order.trackingCode ? `(${order.trackingCode})` : ''} — ${s.storeName}`,
+          html: this.buildOrderEmailHtml({ recipientType: 'customer', eventType: 'orderShipped', order, settings: s }),
+          event: 'orderShipped',
+          orderId: order.orderId
+        });
+      }
+    }
+
+    if (eventKey === 'lowStock' && ev.lowStock !== false) {
+      this.pushNotificationEvent({
+        type: 'low_stock',
+        title: `Estoque baixo — ${payload.productName}`,
+        body: `Tamanho ${payload.size} está com ${payload.qty} unidade(s) restante(s).`,
+        section: 'estoque',
+        targetId: payload.productId || ''
+      });
+      if (cfg.ownerEmailEnabled !== false && ownerEmail) {
+        this.queueAutomatedEmail({
+          recipientType: 'owner',
+          to: ownerEmail,
+          subject: `[${s.storeName}] Estoque baixo: ${payload.productName} (Tam. ${payload.size})`,
+          html: this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'lowStock', settings: s, extra: payload }),
+          event: 'lowStock'
+        });
+      }
+    }
+
+    if (eventKey === 'newReview' && payload.review && ev.newReview !== false) {
+      const r = payload.review;
+      this.pushNotificationEvent({
+        type: 'new_review',
+        title: `Nova avaliação (${r.rating}★) — ${r.author}`,
+        body: r.comment,
+        section: 'avaliacoes',
+        targetId: r.id
+      });
+      if (cfg.ownerEmailEnabled !== false && ownerEmail) {
+        this.queueAutomatedEmail({
+          recipientType: 'owner',
+          to: ownerEmail,
+          subject: `[${s.storeName}] Nova avaliação (${r.rating} estrelas) de ${r.author}`,
+          html: this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'newReview', settings: s, extra: r }),
+          event: 'newReview'
+        });
+      }
+    }
+  },
+
+  async sendTestNotificationChannel(channel) {
+    const s = getLocalSettings();
+    const sampleOrder = {
+      orderId: `DEX-TESTE-${Date.now().toString().slice(-4)}`,
+      status: 'aguardando_pagamento',
+      paymentMethod: 'pix',
+      customer: { name: 'Cliente Teste DEX', email: s.ownerEmail || 'cliente@exemplo.com', phone: '(11) 99999-0000' },
+      items: [{ id: 'manto-001', name: 'Camisa Flamengo I 24/25 All Sponsors - Titular', size: 'G', quantity: 1, price: 149.90 }],
+      pricing: { subtotal: 149.90, shipping: 19.90, discount: 7.50, total: 162.30 }
+    };
+
+    if (channel === 'push') {
+      const item = this.pushNotificationEvent({
+        type: 'new_order',
+        title: `Teste Push — ${sampleOrder.orderId}`,
+        body: 'Notificação push do painel DEX IMPORTS funcionando com som e vibração!',
+        section: 'pedidos',
+        targetId: getLocalOrders()[0]?.orderId || '',
+        firePush: false
+      });
+      const pushRes = await dispatchBrowserPushNotification({
+        title: item.title,
+        body: item.body,
+        section: 'pedidos',
+        orderId: item.targetId
+      });
+      return { ok: true, item, pushRes };
+    }
+
+    if (channel === 'email') {
+      if (!s.ownerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.ownerEmail)) {
+        throw new Error('Salve um e-mail válido do dono antes de enviar o teste.');
+      }
+      const html = this.buildOrderEmailHtml({ recipientType: 'owner', eventType: 'newOrder', order: sampleOrder, settings: s });
+      const email = this.queueAutomatedEmail({
+        recipientType: 'owner',
+        to: s.ownerEmail,
+        subject: `[TESTE ${s.storeName}] Novo pedido ${sampleOrder.orderId} — R$ 162,30 (PIX)`,
+        html,
+        event: 'test',
+        orderId: sampleOrder.orderId
+      });
+      recordActivity('Enviou e-mail de teste (prévia)', s.ownerEmail);
+      return { ok: true, email };
+    }
+
+    if (channel === 'whatsapp_manual') {
+      const check = validateIntlWhatsApp(s.whatsapp);
+      if (!check.valid) throw new Error(check.error);
+      const msg = `Teste de WhatsApp da loja ${s.storeName}: seu número de atendimento (${formatIntlWhatsApp(check.digits)}) está configurado corretamente no painel!`;
+      return { ok: true, url: `https://wa.me/${check.digits}?text=${encodeURIComponent(msg)}` };
+    }
+
+    return { ok: false };
+  },
+
+  async simulateTestOrderForNotifications() {
+    const products = getLocalProducts();
+    const firstProd = products[0] || DEFAULT_PRODUCTS[0];
+    const size = (firstProd.sizes && firstProd.sizes[1]) || 'M';
+    const result = await this.createCheckoutSession({
+      customer: {
+        name: 'Rafael Teste (Simulação)',
+        email: 'rafael.teste@exemplo.com',
+        phone: '(11) 98888-7766',
+        cpf: '123.456.789-00',
+        address: { cep: '01310-100', street: 'Av. Paulista', number: '1000', complement: '', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' }
+      },
+      paymentMethod: 'pix',
+      shippingMethod: 'entrega',
+      couponCode: '',
+      items: [{
+        productId: firstProd.id,
+        name: firstProd.name,
+        price: firstProd.price,
+        image: firstProd.images?.[0] || CONFIG.PLACEHOLDER_IMAGE,
+        size,
+        quantity: 1
+      }]
+    });
+    recordActivity('Simulou pedido de teste (Notificações)', result.orderId);
+    return result;
+  },
+
+  // --- FASE 2: WHATSAPP BUSINESS API OFICIAL (META) — PREPARADA, NÃO ATIVADA ---
+  getWhatsAppBusinessConfig() {
+    return getLocalWaBusinessConfig();
+  },
+
+  saveWhatsAppBusinessConfig({ phoneNumberId = '', wabaId = '', accessToken = '' }) {
+    const current = getLocalWaBusinessConfig();
+    const pid = String(phoneNumberId || '').trim();
+    const wid = String(wabaId || '').trim();
+    const tok = String(accessToken || '').trim();
+
+    if (!pid) {
+      throw new Error('Informe o Phone Number ID fornecido pelo Meta for Developers.');
+    }
+    if (!/^\d{8,20}$/.test(pid)) {
+      throw new Error('Phone Number ID inválido. Na API oficial da Meta ele é um número com 10 a 16 dígitos.');
+    }
+    if (!tok && !current.hasAccessToken) {
+      throw new Error('Informe o Token Permanente da API Oficial do WhatsApp Business (Meta).');
+    }
+
+    // SEGURANÇA: nunca persiste o token em texto puro no navegador!
+    // Em produção, envia para PUT /api/v1/admin/notifications/whatsapp-business no servidor (tabela protegida por RLS).
+    const next = {
+      ...current,
+      phoneNumberId: pid,
+      wabaId: wid,
+      hasAccessToken: true,
+      accessTokenMasked: tok ? maskGenericSecret(tok) : current.accessTokenMasked,
+      status: 'configured_preview',
+      autoSendActive: false, // Só ativa no servidor de produção com credenciais validadas na Meta
+      updatedAt: new Date().toISOString()
+    };
+    writeLocal(CONFIG.STORAGE_KEYS.WA_BUSINESS_PHASE2, next);
+    recordActivity('Salvou rascunho Fase 2 (WhatsApp Business API - inativo na prévia)', `Phone ID ${pid}`);
+    return next;
+  },
+
+  disconnectWhatsAppBusiness() {
+    writeLocal(CONFIG.STORAGE_KEYS.WA_BUSINESS_PHASE2, { ...DEFAULT_WA_BUSINESS_PHASE2 });
+    recordActivity('Removeu credenciais Fase 2 (WhatsApp Business API)', 'Notificações');
+    return { ...DEFAULT_WA_BUSINESS_PHASE2 };
+  },
+
+  // --- HELPER MENSAGEM WHATSAPP MANUAL (COM VARIÁVEIS E RASCUNHO EDITÁVEL) ---
+  buildOrderWhatsAppDraft(order, templateKey = 'confirmed') {
+    const settings = getLocalSettings();
+    const digits = String(order?.customer?.phone || '').replace(/\D/g, '');
+    const normalizedPhone = digits ? (digits.startsWith('55') ? digits : `55${digits}`) : '';
+    const total = Number(order?.pricing?.total ?? order?.total ?? 0);
+    const pm = order?.paymentMethod === 'credit_card'
+      ? `Cartão (${order.installments || 1}x)`
+      : order?.paymentMethod === 'boleto'
+        ? 'Boleto'
+        : 'PIX';
+    let msg = settings.whatsappTemplates?.[templateKey] || settings.whatsappTemplates?.confirmed || 'Olá {nome}!';
+    msg = msg
+      .replace(/\{nome\}/gi, order?.customer?.name || 'cliente')
+      .replace(/\{pedido\}/gi, order?.orderId || '')
+      .replace(/\{total\}/gi, formatBRL(total))
+      .replace(/\{pagamento\}/gi, pm)
+      .replace(/\{rastreio\}/gi, order?.trackingCode || 'em atualização');
+    return {
+      phone: normalizedPhone,
+      formattedPhone: normalizedPhone ? formatIntlWhatsApp(normalizedPhone) : 'Não informado',
+      message: msg
+    };
+  },
+
   buildWhatsAppLink(phone, templateKey, vars = {}) {
     const settings = getLocalSettings();
     const digits = String(phone || settings.whatsapp || '').replace(/\D/g, '');
@@ -2812,6 +3568,7 @@ export const API = {
     msg = msg
       .replace(/\{nome\}/gi, vars.nome || 'cliente')
       .replace(/\{pedido\}/gi, vars.pedido || '')
+      .replace(/\{total\}/gi, vars.total || '')
       .replace(/\{rastreio\}/gi, vars.rastreio || 'em breve');
     return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(msg)}`;
   }

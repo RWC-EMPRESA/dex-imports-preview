@@ -149,9 +149,9 @@ export async function renderOrdersSection(container, ui) {
                       <button type="button" class="btn-outline-admin" data-detail-ord="${ui.esc(o.orderId)}">
                         <i class="fa-solid fa-eye"></i> Detalhes / Rastreio
                       </button>
-                      <a href="${waShipUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-admin">
-                        <i class="fa-brands fa-whatsapp"></i> Enviar Rastreio
-                      </a>
+                      <button type="button" class="btn-wa-admin" data-wa-composer="${ui.esc(o.orderId)}" title="Abre mensagem pronta e editável antes de enviar no WhatsApp">
+                        <i class="fa-brands fa-whatsapp"></i> Chamar cliente no WhatsApp
+                      </button>
                       <button type="button" class="btn-outline-admin" data-print-ord="${ui.esc(o.orderId)}" title="Imprimir / PDF">
                         <i class="fa-solid fa-print"></i> PDF
                       </button>
@@ -215,6 +215,13 @@ export async function renderOrdersSection(container, ui) {
     });
   });
 
+  container.querySelectorAll('[data-wa-composer]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ord = orders.find(o => o.orderId === btn.getAttribute('data-wa-composer'));
+      if (ord) openOrderWhatsAppComposerModal(ord, ui);
+    });
+  });
+
   container.querySelectorAll('[data-print-ord]').forEach(btn => {
     btn.addEventListener('click', () => {
       const ord = orders.find(o => o.orderId === btn.getAttribute('data-print-ord'));
@@ -231,6 +238,82 @@ export async function renderOrdersSection(container, ui) {
       ui.toast(`Pedido ${id} cancelado.`);
       renderOrdersSection(container, ui);
       ui.refreshBadges();
+    });
+  });
+}
+
+export async function openOrderModalById(orderId, parentContainer, ui) {
+  const orders = await API.adminGetOrders();
+  const ord = orders.find(o => o.orderId === orderId);
+  if (ord) {
+    openOrderDetailModal(ord, parentContainer, ui);
+  } else {
+    ui?.toast(`Pedido ${orderId} não encontrado.`);
+  }
+}
+
+function openOrderWhatsAppComposerModal(o, ui) {
+  const defaultPreset = o.status === 'enviado' || o.trackingCode
+    ? 'shipped'
+    : o.status === 'pago'
+      ? 'paymentApproved'
+      : 'confirmed';
+  const initialDraft = API.buildOrderWhatsAppDraft(o, defaultPreset);
+
+  const html = `
+    <div class="stack-list">
+      <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:11px 13px; font-size:12.5px; color:#166534;">
+        <strong>Envio manual e seguro (sem automação):</strong> escolha um modelo, edite o texto como quiser e clique abaixo para abrir a conversa no WhatsApp oficial com <strong>${ui.esc(o.customer?.name || 'Cliente')}</strong> (${ui.esc(initialDraft.formattedPhone)}).
+      </div>
+
+      <div>
+        <div class="stat-label" style="margin-bottom:6px;">Escolha o modelo de mensagem</div>
+        <div class="wa-composer-presets">
+          <button type="button" class="subtab-btn ${defaultPreset === 'confirmed' ? 'active' : ''}" data-wa-preset="confirmed">
+            <i class="fa-solid fa-receipt"></i> Confirmação
+          </button>
+          <button type="button" class="subtab-btn ${defaultPreset === 'paymentApproved' ? 'active' : ''}" data-wa-preset="paymentApproved">
+            <i class="fa-solid fa-circle-check"></i> Pagamento
+          </button>
+          <button type="button" class="subtab-btn ${defaultPreset === 'shipped' ? 'active' : ''}" data-wa-preset="shipped">
+            <i class="fa-solid fa-truck-fast"></i> Envio / Rastreio
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-bottom:0;">
+        <label for="waComposerMessage">Mensagem (edite livremente antes de enviar)</label>
+        <textarea id="waComposerMessage" class="field-input" rows="4">${ui.esc(initialDraft.message)}</textarea>
+      </div>
+
+      <div class="modal-sticky-footer">
+        <button type="button" class="btn-outline-admin" data-close-modal>Cancelar</button>
+        <a id="btnLaunchWaChat" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa-admin" style="flex:1; min-height:48px; font-size:13px;">
+          <i class="fa-brands fa-whatsapp"></i> Abrir conversa no WhatsApp ↗
+        </a>
+      </div>
+    </div>
+  `;
+
+  ui.openModal(`Chamar cliente no WhatsApp — ${o.orderId}`, html, (body) => {
+    const textarea = body.querySelector('#waComposerMessage');
+    const launchBtn = body.querySelector('#btnLaunchWaChat');
+    const syncHref = () => {
+      const phone = initialDraft.phone;
+      const text = encodeURIComponent(textarea.value.trim());
+      launchBtn.href = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+    };
+    syncHref();
+
+    textarea.addEventListener('input', syncHref);
+    body.querySelectorAll('[data-wa-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        body.querySelectorAll('[data-wa-preset]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const next = API.buildOrderWhatsAppDraft(o, btn.getAttribute('data-wa-preset'));
+        textarea.value = next.message;
+        syncHref();
+      });
     });
   });
 }
@@ -299,33 +382,25 @@ function openOrderDetailModal(o, parentContainer, ui) {
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a id="btnSendTrackingWa" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa-admin" style="flex:1;">
-          <i class="fa-brands fa-whatsapp"></i> Enviar Rastreio no WhatsApp
-        </a>
-        <a href="${waConfirm}" target="_blank" rel="noopener noreferrer" class="btn-outline-admin">
-          <i class="fa-brands fa-whatsapp"></i> Msg Pedido Confirmado
-        </a>
+        <button type="button" id="btnModalOpenWaComposer" class="btn-wa-admin" style="flex:1;">
+          <i class="fa-brands fa-whatsapp"></i> Chamar cliente no WhatsApp (editável)
+        </button>
         <button type="button" class="btn-outline-admin" id="btnModalPrintOrd"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
       </div>
     </div>
   `;
 
   ui.openModal(`Pedido ${o.orderId}`, html, (body) => {
-    const updateWaHref = (code) => {
-      body.querySelector('#btnSendTrackingWa').href = API.buildWhatsAppLink(o.customer?.phone, 'shipped', {
-        nome: o.customer?.name,
-        pedido: o.orderId,
-        rastreio: code || 'em breve'
-      });
-    };
-    updateWaHref(o.trackingCode);
-
     body.querySelector('#btnSaveTracking')?.addEventListener('click', () => {
       const code = body.querySelector('#modalTrackingInput').value.trim();
       API.adminUpdateOrderTracking(o.orderId, code);
-      updateWaHref(code);
+      o.trackingCode = code.toUpperCase();
       ui.toast('Código de rastreio salvo!');
       renderOrdersSection(parentContainer, ui);
+    });
+
+    body.querySelector('#btnModalOpenWaComposer')?.addEventListener('click', () => {
+      openOrderWhatsAppComposerModal(o, ui);
     });
 
     body.querySelector('#btnModalPrintOrd')?.addEventListener('click', () => printOrderReceipt(o, ui));

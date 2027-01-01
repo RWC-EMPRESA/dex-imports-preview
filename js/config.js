@@ -36,7 +36,10 @@ export const CONFIG = {
     ABANDONED: 'dex_imports_abandoned_v1',
     ADMIN_USERS: 'dex_imports_admin_users_v1',
     ACTIVITY_LOGS: 'dex_imports_activity_logs_v1',
-    PAYMENT_GATEWAY: 'dex_imports_payment_gateway_v1'
+    PAYMENT_GATEWAY: 'dex_imports_payment_gateway_v1',
+    NOTIFICATIONS: 'dex_imports_notifications_v1',
+    EMAIL_OUTBOX: 'dex_imports_email_outbox_v1',
+    WA_BUSINESS_PHASE2: 'dex_imports_wa_business_v1'
   },
   CATEGORIES: [
     { id: 'brasileirao', label: 'Brasileirão Série A', type: 'league', image: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80' },
@@ -51,6 +54,7 @@ export const CONFIG = {
   DEFAULT_SETTINGS: {
     storeName: 'DEX IMPORTS',
     whatsapp: '5511999999999',
+    ownerEmail: 'admin@deximports.com.br',
     instagram: '@deximports',
     seoTitle: 'DEX IMPORTS | Loja Oficial de Camisas de Time & Mantos Importados',
     seoDescription: 'As melhores camisas de time tailandesas 1:1 com personalização grátis, frete rastreado e desconto no PIX.',
@@ -89,9 +93,24 @@ export const CONFIG = {
     metaPixelId: '',
     gaMeasurementId: '',
     whatsappTemplates: {
-      confirmed: 'Olá {nome}! Recebemos seu pedido {pedido} na DEX IMPORTS. Assim que for postado enviaremos o rastreio por aqui!',
+      confirmed: 'Olá {nome}! Recebemos seu pedido {pedido} na DEX IMPORTS ({total}). Assim que o pagamento for confirmado já separamos seu manto!',
+      paymentApproved: 'Fala {nome}! Confirmamos o pagamento do seu pedido {pedido} ({total}) na DEX IMPORTS. Já estamos separando seu manto para envio!',
       shipped: 'Fala {nome}! Seu manto do pedido {pedido} já foi enviado! Código de rastreio: {rastreio}. Acompanhe pelos Correios!',
       abandoned: 'Olá {nome}! Vi que você separou uns mantos na DEX IMPORTS mas não finalizou. Posso te ajudar a fechar com desconto no PIX?'
+    },
+    notifications: {
+      ownerPushEnabled: true,
+      ownerSoundEnabled: true,
+      ownerVibrationEnabled: true,
+      ownerEmailEnabled: true,
+      customerEmailEnabled: true,
+      events: {
+        newOrder: true,
+        paymentApproved: true,
+        pixExpiredOrCancelled: true,
+        lowStock: true,
+        newReview: true
+      }
     }
   }
 };
