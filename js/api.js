@@ -491,10 +491,12 @@ const daysAgo = (d) => new Date(Date.now() - d * 24 * 3600 * 1000).toISOString()
 const DEFAULT_DEMO_ORDERS = [
   {
     orderId: 'DEX-DEMO-1001',
-    status: 'novo',
+    status: 'aguardando_pagamento',
     isSimulated: true,
-    simulationNotice: 'Pedido de exemplo — prévia',
+    simulationNotice: 'Pagamento simulado — prévia',
+    paymentGateway: 'mercadopago',
     paymentMethod: 'pix',
+    pixExpiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     shippingMethod: 'entrega',
     trackingCode: '',
     couponCode: 'BEMVINDO10',
@@ -517,7 +519,11 @@ const DEFAULT_DEMO_ORDERS = [
     status: 'pago',
     isSimulated: true,
     simulationNotice: 'Pedido de exemplo — prévia',
+    paymentGateway: 'mercadopago',
     paymentMethod: 'credit_card',
+    installments: 3,
+    installmentAmount: 103.27,
+    interestFree: true,
     shippingMethod: 'entrega',
     trackingCode: '',
     couponCode: '',
@@ -754,8 +760,10 @@ async function sha256Hex(text) {
   return '';
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 1500) {
-  if (!CONFIG.API_BASE_URL) throw new Error('PREVIEW_OFFLINE_MODE');
+let _backendOfflineMemo = false;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 1200) {
+  if (!CONFIG.API_BASE_URL || _backendOfflineMemo) throw new Error('PREVIEW_OFFLINE_MODE');
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -764,6 +772,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 1500) {
     return resp;
   } catch (err) {
     clearTimeout(id);
+    _backendOfflineMemo = true;
     throw err;
   }
 }
@@ -776,6 +785,161 @@ export function resolveAssetPath(src, depth = 0) {
 
 export function formatBRL(val) {
   return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+}
+
+// ========================================================
+// MERCADO PAGO — HELPERS DE CREDENCIAIS, PARCELAMENTO E SEGURANÇA
+// ========================================================
+export function detectMercadoPagoEnv(credential) {
+  const clean = String(credential || '').trim();
+  if (!clean) return 'empty';
+  if (/^TEST-[A-Za-z0-9_-]{12,}$/.test(clean)) return 'test';
+  if (/^APP_USR-[A-Za-z0-9_-]{12,}$/.test(clean)) return 'production';
+  return 'invalid';
+}
+
+export function maskMercadoPagoToken(token) {
+  const clean = String(token || '').trim();
+  if (!clean) return '';
+  const prefix = clean.startsWith('APP_USR-')
+    ? 'APP_USR-'
+    : clean.startsWith('TEST-')
+      ? 'TEST-'
+      : '';
+  const tail = clean.slice(-4);
+  return `${prefix}••••••••••••••••${tail}`;
+}
+
+export function getWebhookEndpointUrl() {
+  if (CONFIG.API_BASE_URL) {
+    return `${CONFIG.API_BASE_URL.replace(/\/$/, '')}/webhooks/mercadopago`;
+  }
+  return 'https://api.seudominio.com.br/api/v1/webhooks/mercadopago';
+}
+
+export function calculateInstallmentOptions(baseAmount, settings = null) {
+  const s = settings || getLocalSettings();
+  const amount = Math.max(0, Number(baseAmount) || 0);
+  const maxInst = Math.min(12, Math.max(1, parseInt(s.maxInstallments ?? 12, 10) || 12));
+  const minVal = Math.max(0, Number(s.minInstallmentValue ?? 30));
+  const mode = s.installmentInterestMode || 'merchant_until_x';
+  const freeUntil = mode === 'merchant_all'
+    ? maxInst
+    : mode === 'customer_all'
+      ? 1
+      : Math.min(maxInst, Math.max(1, parseInt(s.interestFreeInstallments ?? 6, 10) || 6));
+  const monthlyRate = Math.max(0, Number(s.installmentMonthlyInterestRate ?? 2.99)) / 100;
+
+  const options = [];
+  for (let n = 1; n <= maxInst; n++) {
+    const interestFree = n === 1 || n <= freeUntil;
+    let installmentAmount;
+    let totalAmount;
+
+    if (interestFree || monthlyRate === 0) {
+      totalAmount = Number(amount.toFixed(2));
+      installmentAmount = Number((amount / n).toFixed(2));
+    } else {
+      const factor = (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+      installmentAmount = Number((amount * factor).toFixed(2));
+      totalAmount = Number((installmentAmount * n).toFixed(2));
+    }
+
+    if (n > 1 && minVal > 0 && installmentAmount < minVal) {
+      break;
+    }
+
+    const interestAmount = Number(Math.max(0, totalAmount - amount).toFixed(2));
+    options.push({
+      count: n,
+      installmentAmount,
+      totalAmount,
+      interestFree,
+      interestAmount,
+      label: `${n}x de ${formatBRL(installmentAmount)} ${interestFree ? 'sem juros' : 'com juros'} (Total: ${formatBRL(totalAmount)})`
+    });
+  }
+
+  if (!options.length) {
+    options.push({
+      count: 1,
+      installmentAmount: Number(amount.toFixed(2)),
+      totalAmount: Number(amount.toFixed(2)),
+      interestFree: true,
+      interestAmount: 0,
+      label: `1x de ${formatBRL(amount)} sem juros (Total: ${formatBRL(amount)})`
+    });
+  }
+
+  return options;
+}
+
+export function getBestProductInstallment(price, settings = null) {
+  const opts = calculateInstallmentOptions(price, settings);
+  const freeOpts = opts.filter(o => o.interestFree);
+  if (freeOpts.length) return freeOpts[freeOpts.length - 1];
+  return opts[opts.length - 1];
+}
+
+const DEFAULT_PAYMENT_GATEWAY_STATE = {
+  provider: 'mercadopago',
+  status: 'disconnected', // 'disconnected' | 'connected_test' | 'connected_production'
+  environment: 'none', // 'none' | 'test' | 'production'
+  publicKey: '',
+  hasAccessToken: false,
+  accessTokenMasked: '',
+  hasWebhookSecret: false,
+  webhookSecretMasked: '',
+  accountLabel: '',
+  connectedAt: null,
+  lastTestedAt: null,
+  lastTestMessage: '',
+  backendSynced: false
+};
+
+function getLocalPaymentGatewayState() {
+  const stored = readLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, null) || {};
+  // SEGURANÇA: nunca lê nem expõe accessToken bruto no frontend/localStorage
+  const { accessToken: _drop1, webhookSecret: _drop2, ...safeStored } = stored;
+  return { ...DEFAULT_PAYMENT_GATEWAY_STATE, ...safeStored };
+}
+
+function restoreOrderStockInternal(order, reason = 'Devolução de estoque') {
+  if (!order || order.stockRestored) return false;
+  const products = getLocalProducts();
+  let stockChanged = false;
+  const logs = readLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, []);
+
+  for (const item of order.items || []) {
+    const p = products.find(pr => pr.id === (item.id || item.productId));
+    if (p && p.stockBySize && p.stockBySize[item.size] !== undefined) {
+      const prev = Number(p.stockBySize[item.size]) || 0;
+      const qty = Number(item.quantity) || 1;
+      p.stockBySize[item.size] = prev + qty;
+      p.stock = Object.values(p.stockBySize).reduce((a, b) => a + (Number(b) || 0), 0);
+      stockChanged = true;
+      logs.unshift({
+        id: `stk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        productId: p.id,
+        productName: p.name,
+        size: item.size,
+        type: 'entrada',
+        delta: qty,
+        previousQty: prev,
+        newQty: p.stockBySize[item.size],
+        reason: `${reason} (${order.orderId})`,
+        user: 'Sistema / Pagamentos',
+        createdAt: new Date().toISOString()
+      });
+    }
+  }
+
+  if (stockChanged) {
+    writeLocal(CONFIG.STORAGE_KEYS.PRODUCTS, products);
+    writeLocal(CONFIG.STORAGE_KEYS.STOCK_LOGS, logs.slice(0, 200));
+  }
+  order.stockRestored = true;
+  return stockChanged;
 }
 
 function getLocalSettings() {
@@ -1440,8 +1604,265 @@ export const API = {
     return alerts.sort((a, b) => a.qty - b.qty);
   },
 
-  // --- CÁLCULO DO CHECKOUT (COM CUPOM, PROMOÇÃO, FRETE E RETIRADA) ---
-  async calculateCart(items, paymentMethod = 'pix', { couponCode = '', shippingMethod = 'entrega', customerEmail = '' } = {}) {
+  // --- GATEWAY MERCADO PAGO (CREDENCIAIS MASCARADAS — ACCESS TOKEN NUNCA NO FRONTEND) ---
+  async getPaymentGatewayConfig() {
+    // CHAMADA REAL AO SERVIDOR:
+    // Em produção, GET /api/v1/admin/payments/config retorna apenas Public Key e status mascarado.
+    // O Access Token permanece exclusivo no servidor / tabela payment_credentials com RLS negando leitura pública.
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/payments/config`, {
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json.data) {
+          const safe = { ...DEFAULT_PAYMENT_GATEWAY_STATE, ...json.data, backendSynced: true };
+          delete safe.accessToken;
+          delete safe.webhookSecret;
+          writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, safe);
+          return safe;
+        }
+      }
+    } catch {
+      // Modo prévia local
+    }
+    return getLocalPaymentGatewayState();
+  },
+
+  getPublicPaymentStatus() {
+    const gw = getLocalPaymentGatewayState();
+    // Na prévia estática sem backend sincronizado em produção, o checkout SEMPRE mantém o selo de prévia simulada.
+    const isProductionLive = Boolean(gw.backendSynced && gw.status === 'connected_production' && gw.environment === 'production');
+    return {
+      provider: 'mercadopago',
+      publicKey: gw.publicKey || '',
+      status: gw.status,
+      environment: gw.environment,
+      isProductionLive,
+      isSimulated: !isProductionLive,
+      badgeText: isProductionLive ? 'Mercado Pago — Produção' : 'Pagamento simulado — prévia'
+    };
+  },
+
+  async saveMercadoPagoCredentials({ publicKey, accessToken, webhookSecret = '' }) {
+    const pk = String(publicKey || '').trim();
+    const at = String(accessToken || '').trim();
+    const ws = String(webhookSecret || '').trim();
+    const current = getLocalPaymentGatewayState();
+
+    const pkEnv = detectMercadoPagoEnv(pk);
+    if (pkEnv === 'empty') {
+      throw new Error('Informe a Public Key do Mercado Pago (começa com TEST- ou APP_USR-).');
+    }
+    if (pkEnv === 'invalid') {
+      throw new Error('Public Key inválida. Cole a chave completa copiada do painel de desenvolvedor do Mercado Pago (TEST-... ou APP_USR-...).');
+    }
+
+    let tokenEnv = current.environment;
+    if (at) {
+      tokenEnv = detectMercadoPagoEnv(at);
+      if (tokenEnv === 'invalid') {
+        throw new Error('Access Token inválido. Ele deve começar com TEST- (teste) ou APP_USR- (produção).');
+      }
+      if (tokenEnv !== pkEnv) {
+        throw new Error(
+          `Incompatibilidade de ambiente: a Public Key é de ${pkEnv === 'production' ? 'Produção' : 'Teste'}, mas o Access Token é de ${tokenEnv === 'production' ? 'Produção' : 'Teste'}. Use o par do mesmo ambiente.`
+        );
+      }
+    } else if (!current.hasAccessToken) {
+      throw new Error('Informe o Access Token da aplicação no Mercado Pago para conectar a conta.');
+    } else if (current.environment && current.environment !== 'none' && current.environment !== pkEnv) {
+      throw new Error('Você mudou o ambiente da Public Key. Informe também o novo Access Token correspondente.');
+    }
+
+    // CHAMADA REAL AO SERVIDOR:
+    // Em produção, envia para PUT /api/v1/admin/payments/credentials (HTTPS + Bearer Admin).
+    // O servidor criptografa/armazena em variável de ambiente ou tabela protegida por RLS e devolve somente o mascarado.
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/payments/credentials`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
+        body: JSON.stringify({ publicKey: pk, accessToken: at || undefined, webhookSecret: ws || undefined })
+      }, 4000);
+      if (resp.ok) {
+        const json = await resp.json();
+        const safe = { ...DEFAULT_PAYMENT_GATEWAY_STATE, ...(json.data || {}), backendSynced: true };
+        delete safe.accessToken;
+        delete safe.webhookSecret;
+        writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, safe);
+        recordActivity(`Salvou credenciais Mercado Pago (${safe.environment === 'production' ? 'Produção' : 'Teste'})`, 'Pagamentos');
+        return { saved: safe, mode: 'server' };
+      }
+      const errJson = await resp.json().catch(() => ({}));
+      if (resp.status >= 400 && resp.status < 500) {
+        throw new Error(errJson.error || 'Falha ao salvar credenciais no servidor.');
+      }
+    } catch (err) {
+      if (err.message && !['PREVIEW_OFFLINE_MODE', 'Failed to fetch', 'The user aborted a request.'].some(m => err.message.includes(m)) && err.name !== 'AbortError') {
+        throw err;
+      }
+    }
+
+    // MODO PRÉVIA LOCAL (SEM SERVIDOR ATIVO):
+    // NUNCA gravamos o Access Token em texto puro no localStorage!
+    // Apenas salvamos a Public Key e o preview mascarado; o valor real é descartado imediatamente da memória.
+    const env = at ? tokenEnv : pkEnv;
+    const maskedToken = at ? maskMercadoPagoToken(at) : current.accessTokenMasked;
+    const maskedWebhook = ws ? maskMercadoPagoToken(ws) : current.webhookSecretMasked;
+    const nextState = {
+      provider: 'mercadopago',
+      status: env === 'production' ? 'connected_production' : 'connected_test',
+      environment: env,
+      publicKey: pk,
+      hasAccessToken: true,
+      accessTokenMasked: maskedToken,
+      hasWebhookSecret: Boolean(ws || current.hasWebhookSecret),
+      webhookSecretMasked: maskedWebhook,
+      accountLabel: env === 'production' ? 'Conta do Lojista (Produção — prévia)' : 'Conta Sandbox (Teste — prévia)',
+      connectedAt: new Date().toISOString(),
+      lastTestedAt: current.lastTestedAt,
+      lastTestMessage: current.lastTestMessage,
+      backendSynced: false
+    };
+
+    writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, nextState);
+    recordActivity(`Salvou credenciais Mercado Pago (${env === 'production' ? 'Produção' : 'Teste'} - simulado)`, 'Pagamentos');
+    return { saved: nextState, mode: 'preview_simulated' };
+  },
+
+  async testMercadoPagoConnection({ publicKey = '', accessToken = '' } = {}) {
+    const current = getLocalPaymentGatewayState();
+    const pk = String(publicKey || current.publicKey || '').trim();
+    const at = String(accessToken || '').trim();
+
+    // CHAMADA REAL AO SERVIDOR:
+    // Em produção, POST /api/v1/admin/payments/test-connection valida o Access Token direto na API do Mercado Pago (GET /users/me).
+    try {
+      const session = this.getAdminSession();
+      const resp = await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/payments/test-connection`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
+        body: JSON.stringify({ publicKey: pk, accessToken: at || undefined })
+      }, 6000);
+      if (resp.ok || (resp.status >= 400 && resp.status < 500)) {
+        const json = await resp.json();
+        if (json.ok && json.gateway) {
+          const safe = { ...DEFAULT_PAYMENT_GATEWAY_STATE, ...json.gateway, backendSynced: true };
+          delete safe.accessToken;
+          writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, safe);
+        }
+        return json;
+      }
+    } catch {
+      // Fallback para validação simulada na prévia local
+    }
+
+    // MODO PRÉVIA LOCAL (validação de formato e consistência simulando resposta do servidor)
+    if (!pk && !at && !current.hasAccessToken) {
+      return {
+        ok: false,
+        status: 'disconnected',
+        environment: 'none',
+        simulated: true,
+        message: 'Nenhuma credencial informada. Cole sua Public Key e Access Token do Mercado Pago para testar.'
+      };
+    }
+
+    const pkEnv = detectMercadoPagoEnv(pk);
+    if (pkEnv === 'empty' || pkEnv === 'invalid') {
+      return {
+        ok: false,
+        status: 'error',
+        environment: 'none',
+        simulated: true,
+        message: 'Public Key com formato inválido. Verifique se ela começa com TEST- (teste) ou APP_USR- (produção).'
+      };
+    }
+
+    let tokenEnv = current.environment;
+    if (at) {
+      tokenEnv = detectMercadoPagoEnv(at);
+      if (tokenEnv === 'invalid') {
+        return {
+          ok: false,
+          status: 'error',
+          environment: 'none',
+          simulated: true,
+          message: 'Access Token com formato inválido. Copie o token completo em Suas integrações → Credenciais no Mercado Pago.'
+        };
+      }
+      if (tokenEnv !== pkEnv) {
+        return {
+          ok: false,
+          status: 'error',
+          environment: 'none',
+          simulated: true,
+          message: `Credenciais de ambientes diferentes: Public Key de ${pkEnv === 'production' ? 'Produção' : 'Teste'} com Access Token de ${tokenEnv === 'production' ? 'Produção' : 'Teste'}.`
+        };
+      }
+    } else if (!current.hasAccessToken) {
+      return {
+        ok: false,
+        status: 'error',
+        environment: 'none',
+        simulated: true,
+        message: 'Informe também o Access Token para validar a conexão no servidor.'
+      };
+    } else if (current.environment !== pkEnv) {
+      return {
+        ok: false,
+        status: 'error',
+        environment: 'none',
+        simulated: true,
+        message: 'O ambiente da Public Key não corresponde ao Access Token salvo. Informe o novo Access Token.'
+      };
+    }
+
+    const env = at ? tokenEnv : pkEnv;
+    const isProd = env === 'production';
+    const testedAt = new Date().toISOString();
+    const message = isProd
+      ? 'Credenciais de PRODUÇÃO válidas no formato Mercado Pago (validação simulada na prévia — em produção o servidor consulta /users/me do Mercado Pago).'
+      : 'Credenciais de TESTE (Sandbox) válidas no formato Mercado Pago (validação simulada na prévia — pronto para testes sem cobrança real).';
+
+    if (current.hasAccessToken) {
+      writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, {
+        ...current,
+        lastTestedAt: testedAt,
+        lastTestMessage: message
+      });
+    }
+
+    recordActivity('Testou conexão Mercado Pago (prévia)', isProd ? 'Produção' : 'Teste');
+    return {
+      ok: true,
+      status: isProd ? 'connected_production' : 'connected_test',
+      environment: env,
+      simulated: true,
+      testedAt,
+      message
+    };
+  },
+
+  async disconnectMercadoPago() {
+    try {
+      const session = this.getAdminSession();
+      await fetchWithTimeout(`${CONFIG.API_BASE_URL}/admin/payments/credentials`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session?.token || ''}` }
+      });
+    } catch {
+      // Modo prévia local
+    }
+    writeLocal(CONFIG.STORAGE_KEYS.PAYMENT_GATEWAY, { ...DEFAULT_PAYMENT_GATEWAY_STATE });
+    recordActivity('Desconectou conta Mercado Pago', 'Pagamentos');
+    return { ...DEFAULT_PAYMENT_GATEWAY_STATE };
+  },
+
+  // --- CÁLCULO DO CHECKOUT (COM CUPOM, PROMOÇÃO, FRETE, RETIRADA, PIX, BOLETO E PARCELAS) ---
+  async calculateCart(items, paymentMethod = 'pix', { couponCode = '', shippingMethod = 'entrega', customerEmail = '', installments = 1 } = {}) {
     const settings = getLocalSettings();
     const catalog = getLocalProducts();
     const promos = getLocalPromotions();
@@ -1483,11 +1904,21 @@ export const API = {
 
     const couponDiscount = couponResult.valid ? couponResult.discount : 0;
     const baseAfterCoupon = Math.max(0, subtotal - couponDiscount);
-    const pixPct = Number(settings.pixDiscountPercent ?? 5) / 100;
-    const discount = paymentMethod === 'pix' && settings.pixEnabled
-      ? Number((baseAfterCoupon * pixPct).toFixed(2))
+    const pixPct = Number(settings.pixDiscountPercent ?? 5);
+    const discount = paymentMethod === 'pix' && settings.pixEnabled !== false && pixPct > 0
+      ? Number((baseAfterCoupon * (pixPct / 100)).toFixed(2))
       : 0;
-    const total = Number(Math.max(0, baseAfterCoupon + shipping - discount).toFixed(2));
+    const baseTotal = Number(Math.max(0, baseAfterCoupon + shipping - discount).toFixed(2));
+
+    // Parcelamento no cartão respeitando máximo, parcela mínima e regra de juros
+    const installmentOptions = calculateInstallmentOptions(baseTotal, settings);
+    const requestedInst = Math.max(1, parseInt(installments, 10) || 1);
+    const chosenInstallment = paymentMethod === 'credit_card'
+      ? (installmentOptions.find(o => o.count === requestedInst) || installmentOptions[installmentOptions.length - 1])
+      : installmentOptions[0];
+
+    const interestAmount = paymentMethod === 'credit_card' ? chosenInstallment.interestAmount : 0;
+    const total = paymentMethod === 'credit_card' ? chosenInstallment.totalAmount : baseTotal;
 
     return {
       verifiedItems,
@@ -1497,43 +1928,82 @@ export const API = {
       couponDiscount,
       couponCode: couponResult.valid ? couponResult.coupon.code : '',
       couponFreeShipping: Boolean(couponResult.valid && couponResult.freeShipping),
-      pixDiscountPercent: Number(settings.pixDiscountPercent ?? 5),
+      pixDiscountPercent: pixPct,
+      baseTotal,
+      interestAmount,
+      installments: chosenInstallment.count,
+      installmentAmount: chosenInstallment.installmentAmount,
+      interestFree: chosenInstallment.interestFree,
+      installmentOptions,
       total
     };
   },
 
-  // --- CHECKOUT E PIX SIMULADO DEX IMPORTS ---
+  // --- CHECKOUT E GERAÇÃO DE COBRANÇA MERCADO PAGO (PRÉVIA SIMULADA / SERVIDOR REAL) ---
   async createCheckoutSession(payload) {
     const settings = getLocalSettings();
+    const pubPay = this.getPublicPaymentStatus();
     const calc = await this.calculateCart(payload.items, payload.paymentMethod, {
       couponCode: payload.couponCode || '',
       shippingMethod: payload.shippingMethod || 'entrega',
-      customerEmail: payload.customer?.email || ''
+      customerEmail: payload.customer?.email || '',
+      installments: payload.installments || 1
     });
 
     const orderId = `DEX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
     const receiver = (settings.storeName || 'DEX IMPORTS').toUpperCase();
-    const pixKey = settings.pixKey || 'pix@deximports.com.br';
-    const copyCode = `00020126580014br.gov.bcb.pix0121${pixKey}520400005303986540${calc.total.toFixed(2)}5802BR5911${receiver.slice(0, 25)}6009SAO PAULO62070503***6304DEX2`;
+    const expiresMinutes = Math.max(5, parseInt(settings.pixExpirationMinutes ?? 30, 10) || 30);
+    const pixExpiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000).toISOString();
+    const simulatedGatewayPaymentId = `MP-SIM-${Date.now().toString().slice(-8)}`;
 
-    const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220"><rect width="220" height="220" fill="#fff"/><g fill="#0a0a0a"><rect x="14" y="14" width="54" height="54"/><rect x="22" y="22" width="38" height="38" fill="#fff"/><rect x="30" y="30" width="22" height="22"/><rect x="152" y="14" width="54" height="54"/><rect x="160" y="22" width="38" height="38" fill="#fff"/><rect x="168" y="30" width="22" height="22"/><rect x="14" y="152" width="54" height="54"/><rect x="22" y="160" width="38" height="38" fill="#fff"/><rect x="30" y="168" width="22" height="22"/><rect x="82" y="18" width="10" height="10"/><rect x="102" y="18" width="12" height="10"/><rect x="124" y="18" width="14" height="10"/><rect x="82" y="38" width="18" height="10"/><rect x="112" y="38" width="12" height="12"/><rect x="134" y="42" width="10" height="18"/><rect x="18" y="82" width="14" height="10"/><rect x="42" y="82" width="20" height="10"/><rect x="18" y="102" width="10" height="18"/><rect x="38" y="106" width="16" height="12"/><rect x="18" y="130" width="26" height="10"/><rect x="154" y="82" width="14" height="14"/><rect x="178" y="82" width="24" height="10"/><rect x="162" y="106" width="18" height="12"/><rect x="190" y="106" width="14" height="24"/><rect x="154" y="130" width="22" height="10"/><rect x="82" y="154" width="14" height="12"/><rect x="106" y="154" width="20" height="10"/><rect x="136" y="154" width="12" height="22"/><rect x="82" y="176" width="24" height="12"/><rect x="116" y="178" width="14" height="22"/><rect x="156" y="160" width="16" height="16"/><rect x="182" y="160" width="20" height="12"/><rect x="156" y="186" width="46" height="14"/><rect x="82" y="194" width="22" height="10"/></g><rect x="74" y="84" width="72" height="52" rx="8" fill="#0a0a0a" stroke="#00e65b" stroke-width="2.5"/><text x="110" y="107" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff">DEX</text><text x="110" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="10" fill="#00e65b">PIX PRÉVIA</text></svg>`;
+    // CHAMADA REAL AO SERVIDOR:
+    // Em produção, POST /api/v1/checkout/create-session envia o pedido ao backend,
+    // que usa o MERCADOPAGO_ACCESS_TOKEN do servidor para chamar POST https://api.mercadopago.com/v1/payments
+    // e retorna o QR Code Pix oficial (point_of_interaction.transaction_data.qr_code / qr_code_base64)
+    // ou preferência/cobrança de cartão e boleto diretamente na conta do dono da loja.
+    const copyCode = `00020101021226790014br.gov.bcb.pix2557pix.mercadopago.com/qr/v2/simulado/${orderId.toLowerCase()}520400005303986540${calc.total.toFixed(2)}5802BR5915${receiver.slice(0, 15)}6009SAO PAULO62140510${orderId.replace(/[^A-Z0-9]/g, '').slice(0, 10)}6304MP99`;
+
+    const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220"><rect width="220" height="220" fill="#fff"/><g fill="#0a0a0a"><rect x="14" y="14" width="54" height="54"/><rect x="22" y="22" width="38" height="38" fill="#fff"/><rect x="30" y="30" width="22" height="22"/><rect x="152" y="14" width="54" height="54"/><rect x="160" y="22" width="38" height="38" fill="#fff"/><rect x="168" y="30" width="22" height="22"/><rect x="14" y="152" width="54" height="54"/><rect x="22" y="160" width="38" height="38" fill="#fff"/><rect x="30" y="168" width="22" height="22"/><rect x="82" y="18" width="10" height="10"/><rect x="102" y="18" width="12" height="10"/><rect x="124" y="18" width="14" height="10"/><rect x="82" y="38" width="18" height="10"/><rect x="112" y="38" width="12" height="12"/><rect x="134" y="42" width="10" height="18"/><rect x="18" y="82" width="14" height="10"/><rect x="42" y="82" width="20" height="10"/><rect x="18" y="102" width="10" height="18"/><rect x="38" y="106" width="16" height="12"/><rect x="18" y="130" width="26" height="10"/><rect x="154" y="82" width="14" height="14"/><rect x="178" y="82" width="24" height="10"/><rect x="162" y="106" width="18" height="12"/><rect x="190" y="106" width="14" height="24"/><rect x="154" y="130" width="22" height="10"/><rect x="82" y="154" width="14" height="12"/><rect x="106" y="154" width="20" height="10"/><rect x="136" y="154" width="12" height="22"/><rect x="82" y="176" width="24" height="12"/><rect x="116" y="178" width="14" height="22"/><rect x="156" y="160" width="16" height="16"/><rect x="182" y="160" width="20" height="12"/><rect x="156" y="186" width="46" height="14"/><rect x="82" y="194" width="22" height="10"/></g><rect x="66" y="84" width="88" height="52" rx="8" fill="#0a0a0a" stroke="#00e65b" stroke-width="2.5"/><text x="110" y="107" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="12" fill="#fff">PIX • MP</text><text x="110" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="9.5" fill="#00e65b">PRÉVIA</text></svg>`;
+
     const pixPayload = {
       receiver,
-      pixKey,
-      isSimulated: true,
-      simulationNotice: 'Pagamento simulado — prévia',
+      gateway: 'Mercado Pago',
+      gatewayPaymentId: simulatedGatewayPaymentId,
+      isSimulated: pubPay.isSimulated,
+      simulationNotice: pubPay.badgeText,
       qrCodeImage: `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}`,
       copyAndPaste: copyCode,
-      expiresInMinutes: 30
+      expiresInMinutes: expiresMinutes,
+      expiresAt: pixExpiresAt,
+      autoCancelRestock: settings.pixAutoCancelRestock !== false
+    };
+
+    const boletoDueDate = new Date(Date.now() + 3 * 24 * 3600 * 1000);
+    const boletoPayload = {
+      receiver,
+      gateway: 'Mercado Pago',
+      gatewayPaymentId: simulatedGatewayPaymentId,
+      isSimulated: pubPay.isSimulated,
+      simulationNotice: pubPay.badgeText,
+      digitableLine: `23793.38128 60000.000003 00000.000408 1 999900000${String(Math.round(calc.total * 100)).padStart(5, '0')}`,
+      dueDate: boletoDueDate.toLocaleDateString('pt-BR')
     };
 
     const orderData = {
       orderId,
-      status: 'novo',
-      isSimulated: true,
-      simulationNotice: 'Pagamento simulado — prévia',
+      status: 'aguardando_pagamento',
+      isSimulated: pubPay.isSimulated,
+      simulationNotice: pubPay.badgeText,
+      paymentGateway: 'mercadopago',
+      gatewayPaymentId: simulatedGatewayPaymentId,
       customer: payload.customer,
       paymentMethod: payload.paymentMethod,
+      installments: payload.paymentMethod === 'credit_card' ? calc.installments : 1,
+      installmentAmount: payload.paymentMethod === 'credit_card' ? calc.installmentAmount : calc.total,
+      interestFree: payload.paymentMethod === 'credit_card' ? calc.interestFree : true,
+      pixExpiresAt: payload.paymentMethod === 'pix' ? pixExpiresAt : null,
+      pixAutoCancelRestock: settings.pixAutoCancelRestock !== false,
+      stockRestored: false,
       shippingMethod: payload.shippingMethod || 'entrega',
       trackingCode: '',
       cancelReason: '',
@@ -1544,7 +2014,7 @@ export const API = {
       createdAt: new Date().toISOString()
     };
 
-    // 1. Salva pedido
+    // 1. Salva pedido no status 'aguardando_pagamento'
     const orders = getLocalOrders();
     orders.unshift(orderData);
     writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
@@ -1563,7 +2033,7 @@ export const API = {
       }
     }
 
-    // 3. Baixa automática no estoque por tamanho
+    // 3. Reserva / baixa automática no estoque por tamanho
     const products = getLocalProducts();
     let stockChanged = false;
     for (const item of calc.verifiedItems) {
@@ -1583,7 +2053,7 @@ export const API = {
           delta: -Number(item.quantity),
           previousQty: prev,
           newQty: p.stockBySize[item.size],
-          reason: `Venda ${orderId}`,
+          reason: `Reserva pedido ${orderId}`,
           user: 'Checkout',
           createdAt: new Date().toISOString()
         });
@@ -1598,13 +2068,71 @@ export const API = {
     return {
       success: true,
       orderId,
+      status: 'aguardando_pagamento',
       paymentMethod: payload.paymentMethod,
-      isSimulated: true,
-      simulationNotice: 'Pagamento simulado — prévia',
+      installments: orderData.installments,
+      installmentAmount: orderData.installmentAmount,
+      interestFree: orderData.interestFree,
+      isSimulated: pubPay.isSimulated,
+      simulationNotice: pubPay.badgeText,
       total: calc.total,
       pix: payload.paymentMethod === 'pix' ? pixPayload : null,
+      boleto: payload.paymentMethod === 'boleto' ? boletoPayload : null,
       orderData
     };
+  },
+
+  // --- SIMULAÇÃO DE WEBHOOK MERCADO PAGO (PRÉVIA) ---
+  async simulatePaymentWebhook(orderId, action = 'approve') {
+    const orders = getLocalOrders();
+    const idx = orders.findIndex(o => o.orderId === orderId);
+    if (idx === -1) return null;
+
+    const order = orders[idx];
+    const now = new Date().toISOString();
+    const settings = getLocalSettings();
+
+    if (action === 'approve') {
+      order.status = 'pago';
+      order.paidAt = now;
+      order.webhookLog = {
+        event: 'payment.updated (approved)',
+        gateway: 'mercadopago',
+        simulated: true,
+        receivedAt: now
+      };
+      order.updatedAt = now;
+      writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+      recordActivity('Webhook simulado: pagamento APROVADO', orderId);
+    } else if (action === 'expire') {
+      const shouldRestock = settings.pixAutoCancelRestock !== false;
+      order.status = 'cancelado';
+      order.cancelReason = shouldRestock
+        ? 'Pix expirado sem pagamento — estoque devolvido automaticamente'
+        : 'Pix expirado sem pagamento (revisão manual)';
+      order.webhookLog = {
+        event: 'payment.updated (cancelled/expired)',
+        gateway: 'mercadopago',
+        simulated: true,
+        receivedAt: now
+      };
+      if (shouldRestock) {
+        restoreOrderStockInternal(order, 'Estorno Pix expirado');
+      }
+      order.updatedAt = now;
+      writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
+      recordActivity('Pix expirado — pedido cancelado automaticamente', orderId);
+    }
+
+    // Sincroniza LAST_ORDER para a tela pedido-sucesso.html refletir o status atualizado
+    const lastOrder = readLocal(CONFIG.STORAGE_KEYS.LAST_ORDER, null);
+    if (lastOrder && lastOrder.orderId === orderId) {
+      lastOrder.status = order.status;
+      lastOrder.orderData = order;
+      writeLocal(CONFIG.STORAGE_KEYS.LAST_ORDER, lastOrder);
+    }
+
+    return order;
   },
 
   // --- PEDIDOS ADMIN ---
@@ -1617,6 +2145,9 @@ export const API = {
     const idx = orders.findIndex(o => o.orderId === orderId);
     if (idx === -1) return null;
     orders[idx].status = status;
+    if (status === 'pago' && !orders[idx].paidAt) {
+      orders[idx].paidAt = new Date().toISOString();
+    }
     orders[idx].updatedAt = new Date().toISOString();
     writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
     recordActivity(`Alterou status do pedido para ${status.toUpperCase()}`, orderId);
@@ -1634,12 +2165,15 @@ export const API = {
     return orders[idx];
   },
 
-  adminCancelOrder(orderId, reason) {
+  adminCancelOrder(orderId, reason, { restoreStock = true } = {}) {
     const orders = getLocalOrders();
     const idx = orders.findIndex(o => o.orderId === orderId);
     if (idx === -1) return null;
     orders[idx].status = 'cancelado';
     orders[idx].cancelReason = String(reason || 'Cancelado pelo administrador').trim();
+    if (restoreStock) {
+      restoreOrderStockInternal(orders[idx], 'Estorno cancelamento');
+    }
     orders[idx].updatedAt = new Date().toISOString();
     writeLocal(CONFIG.STORAGE_KEYS.ORDERS, orders);
     recordActivity('Cancelou pedido', `${orderId} (${orders[idx].cancelReason})`);
@@ -2172,7 +2706,11 @@ export const API = {
       o.customer?.phone || '',
       o.customer?.email || '',
       o.customer?.address?.city || '',
-      o.paymentMethod === 'credit_card' ? 'Cartão' : 'PIX',
+      o.paymentMethod === 'credit_card'
+        ? `Cartão (${o.installments || 1}x)`
+        : o.paymentMethod === 'boleto'
+          ? 'Boleto'
+          : 'PIX',
       o.couponCode || '',
       Number((o.pricing?.discount || 0) + (o.couponDiscount || 0)).toFixed(2),
       Number(o.pricing?.shipping || 0).toFixed(2),
@@ -2247,7 +2785,7 @@ export const API = {
     }
 
     const avgTicket = orders.length ? totalAll / orders.length : 0;
-    const awaitingAction = allOrders.filter(o => o.status === 'novo' || o.status === 'pago').length;
+    const awaitingAction = allOrders.filter(o => o.status === 'aguardando_pagamento' || o.status === 'novo' || o.status === 'pago').length;
     const topProducts = Array.from(productSales.values()).sort((a, b) => b.qty - a.qty).slice(0, 5);
     const lowStock = this.getLowStockItems();
 

@@ -1,10 +1,20 @@
 import { API, formatBRL } from '../../js/api.js';
 
 // ========================================================
-// MÓDULOS 8 & 9: FRETE, ENTREGA & PAGAMENTOS
+// MÓDULO 8: FRETE E ENTREGA (COM ATALHO PARA PAGAMENTOS)
 // ========================================================
 export async function renderShippingAndPayments(container, ui) {
-  const s = await API.getSettings();
+  const [s, gw] = await Promise.all([API.getSettings(), API.getPaymentGatewayConfig()]);
+  const gwLabel = gw.status === 'connected_production'
+    ? 'Conectado (produção)'
+    : gw.status === 'connected_test'
+      ? 'Conectado (teste)'
+      : 'Não conectado';
+  const gwBadgeCls = gw.status === 'connected_production'
+    ? 'pill-active'
+    : gw.status === 'connected_test'
+      ? 'pill-info'
+      : 'pill-featured';
 
   container.innerHTML = `
     <div class="grid-2">
@@ -43,33 +53,26 @@ export async function renderShippingAndPayments(container, ui) {
         <button type="submit" class="btn-primary-admin">Salvar Frete e Entrega</button>
       </form>
 
-      <form id="paymentsForm" class="admin-card">
-        <h3><i class="fa-solid fa-credit-card"></i> Pagamentos</h3>
-        <p class="card-desc">Ative/desative meios de pagamento, desconto PIX, parcelamento e chave PIX.</p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-          <label class="toggle-pill-check"><input type="checkbox" id="payPixOn" ${s.pixEnabled !== false ? 'checked' : ''}> Aceitar PIX</label>
-          <label class="toggle-pill-check"><input type="checkbox" id="payCardOn" ${s.cardEnabled !== false ? 'checked' : ''}> Aceitar Cartão de Crédito</label>
-        </div>
-        <div class="form-grid-3">
-          <div class="field-group">
-            <label>Desconto PIX (%)</label>
-            <input type="number" id="payPixPct" class="field-input" min="0" max="50" step="0.5" value="${s.pixDiscountPercent ?? 5}">
+      <div class="admin-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <div class="row-card-head">
+            <h3><i class="fa-solid fa-credit-card"></i> Pagamentos (Mercado Pago)</h3>
+            <span class="pill-badge ${gwBadgeCls}">${gwLabel}</span>
           </div>
-          <div class="field-group">
-            <label>Parcelas Máx.</label>
-            <input type="number" id="payMaxInst" class="field-input" min="1" max="12" value="${s.maxInstallments ?? 12}">
-          </div>
-          <div class="field-group">
-            <label>Sem Juros até</label>
-            <input type="number" id="payFreeInst" class="field-input" min="1" max="12" value="${s.interestFreeInstallments ?? 6}">
+          <p class="card-desc">
+            A configuração completa de pagamentos agora tem sua própria área dedicada para vincular sua conta do
+            <strong>Mercado Pago</strong>, configurar Pix (via API), parcelamento no cartão, boleto e webhook.
+          </p>
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:14px; font-size:13px; display:flex; flex-direction:column; gap:8px;">
+            <div><strong>Formas ativas:</strong> ${[s.pixEnabled !== false ? 'Pix' : '', s.cardEnabled !== false ? 'Cartão' : '', s.boletoEnabled ? 'Boleto' : ''].filter(Boolean).join(', ') || 'Nenhuma'}</div>
+            <div><strong>Desconto no Pix:</strong> ${Number(s.pixDiscountPercent ?? 5)}% • <strong>Expiração:</strong> ${Number(s.pixExpirationMinutes ?? 30)} min</div>
+            <div><strong>Parcelamento:</strong> até ${Number(s.maxInstallments ?? 12)}x (mín. ${formatBRL(s.minInstallmentValue ?? 30)})</div>
           </div>
         </div>
-        <div class="field-group">
-          <label>Chave PIX da Loja (para quando sair da simulação)</label>
-          <input type="text" id="payPixKey" class="field-input" placeholder="CNPJ, e-mail, celular ou chave aleatória" value="${ui.esc(s.pixKey || '')}">
-        </div>
-        <button type="submit" class="btn-primary-admin">Salvar Pagamentos</button>
-      </form>
+        <button type="button" class="btn-neon-admin" id="btnShortcutToPayments" style="width:100%; padding:13px;">
+          <i class="fa-solid fa-sliders"></i> Abrir Configurações de Pagamentos
+        </button>
+      </div>
     </div>
   `;
 
@@ -87,18 +90,7 @@ export async function renderShippingAndPayments(container, ui) {
     ui.toast('Configurações de frete salvas e aplicadas na loja!');
   });
 
-  container.querySelector('#paymentsForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await API.adminSaveSettings({
-      pixEnabled: container.querySelector('#payPixOn').checked,
-      cardEnabled: container.querySelector('#payCardOn').checked,
-      pixDiscountPercent: parseFloat(container.querySelector('#payPixPct').value) || 0,
-      maxInstallments: parseInt(container.querySelector('#payMaxInst').value, 10) || 12,
-      interestFreeInstallments: parseInt(container.querySelector('#payFreeInst').value, 10) || 6,
-      pixKey: container.querySelector('#payPixKey').value.trim()
-    });
-    ui.toast('Configurações de pagamento salvas!');
-  });
+  container.querySelector('#btnShortcutToPayments')?.addEventListener('click', () => ui.navigate('pagamentos'));
 }
 
 // ========================================================

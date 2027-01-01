@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { API, resolveAssetPath, isProductOutOfStock } from './api.js';
+import { API, resolveAssetPath, isProductOutOfStock, getBestProductInstallment } from './api.js';
 import { cart } from './cart.js';
 
 let allProducts = [];
@@ -71,8 +71,21 @@ function applyStoreSettingsToDOM(s) {
   if (shipSub) shipSub.textContent = s.shippingDispatchTime || 'Com código de rastreamento';
   const instTitle = document.getElementById('benefitInstallmentTitle');
   const instSub = document.getElementById('benefitInstallmentSub');
-  if (instTitle) instTitle.textContent = `Parcele em até ${s.maxInstallments || 12}x`;
-  if (instSub) instSub.textContent = `Ou ${s.interestFreeInstallments || 6}x sem juros no cartão`;
+  const maxI = Math.min(12, Math.max(1, Number(s.maxInstallments ?? 12)));
+  const mode = s.installmentInterestMode || 'merchant_until_x';
+  const freeI = mode === 'merchant_all' ? maxI : mode === 'customer_all' ? 1 : Math.min(maxI, Math.max(1, Number(s.interestFreeInstallments ?? 6)));
+  if (instTitle) instTitle.textContent = s.cardEnabled !== false ? `Parcele em até ${maxI}x` : 'Pagamento via Pix';
+  if (instSub) {
+    if (s.cardEnabled === false) {
+      instSub.textContent = s.pixDiscountPercent > 0 ? `${s.pixDiscountPercent}% OFF à vista no Pix` : 'Aprovação imediata via Mercado Pago';
+    } else if (mode === 'merchant_all' || freeI >= maxI) {
+      instSub.textContent = `Até ${maxI}x sem juros no cartão`;
+    } else if (mode === 'customer_all' || freeI <= 1) {
+      instSub.textContent = `Cartão de crédito em até ${maxI}x`;
+    } else {
+      instSub.textContent = `Até ${freeI}x sem juros no cartão`;
+    }
+  }
 
   // Ligar/desligar seções da home
   const sec = s.sections || {};
@@ -474,8 +487,8 @@ function renderJerseyCard(jersey) {
   const price = Number(jersey.price) || 0;
   const orig = jersey.originalPrice ? Number(jersey.originalPrice) : null;
   const hasDiscount = orig && orig > price;
-  const noInterest = Number(storeSettings.interestFreeInstallments || 6);
-  const installmentVal = (price / noInterest).toFixed(2).replace('.', ',');
+  const bestInst = getBestProductInstallment(price, storeSettings);
+  const installmentVal = bestInst.installmentAmount.toFixed(2).replace('.', ',');
   const pixPct = Number(storeSettings.pixDiscountPercent ?? 5);
   const pixPrice = (price * (1 - pixPct / 100)).toFixed(2).replace('.', ',');
   const mainImg = resolveAssetPath(jersey.images?.[0], 0);
@@ -508,8 +521,12 @@ function renderJerseyCard(jersey) {
             ${hasDiscount ? `<span class="price-de">R$ ${orig.toFixed(2).replace('.', ',')}</span>` : ''}
             <span class="price-por">R$ ${price.toFixed(2).replace('.', ',')}</span>
           </div>
-          <span class="installments-info">em até <strong>${noInterest}x de R$ ${installmentVal}</strong> sem juros</span>
-          ${storeSettings.pixEnabled !== false ? `<span class="pix-save-badge"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} no PIX (-${pixPct}%)</span>` : ''}
+          ${storeSettings.cardEnabled !== false
+            ? `<span class="installments-info">em até <strong>${bestInst.count}x de R$ ${installmentVal}</strong> ${bestInst.interestFree ? 'sem juros' : 'com juros'}</span>`
+            : ''}
+          ${storeSettings.pixEnabled !== false
+            ? `<span class="pix-save-badge"><i class="fa-brands fa-pix"></i> ${pixPct > 0 ? `R$ ${pixPrice} no PIX (-${pixPct}%)` : `R$ ${pixPrice} à vista no PIX`}</span>`
+            : ''}
         </div>
 
         <div class="sizes-grid-mini">
@@ -558,9 +575,9 @@ function openProductModal(productId) {
   const orig = product.originalPrice ? Number(product.originalPrice) : null;
   const hasDiscount = orig && orig > price;
   const pixPct = Number(storeSettings.pixDiscountPercent ?? 5);
-  const noInterest = Number(storeSettings.interestFreeInstallments || 6);
+  const bestInst = getBestProductInstallment(price, storeSettings);
   const pixPrice = (price * (1 - pixPct / 100)).toFixed(2).replace('.', ',');
-  const installmentVal = (price / noInterest).toFixed(2).replace('.', ',');
+  const installmentVal = bestInst.installmentAmount.toFixed(2).replace('.', ',');
   const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['P', 'M', 'G', 'GG'];
   const stockBySize = product.stockBySize || {};
   const allOut = isProductOutOfStock(product);
@@ -602,8 +619,12 @@ function openProductModal(productId) {
             ${hasDiscount ? `<span class="price-de">R$ ${orig.toFixed(2).replace('.', ',')}</span>` : ''}
             <span class="price-por" style="font-size: 24px;">R$ ${price.toFixed(2).replace('.', ',')}</span>
           </div>
-          <span class="installments-info">ou em até <strong>${noInterest}x de R$ ${installmentVal}</strong> sem juros</span>
-          ${storeSettings.pixEnabled !== false ? `<span class="pix-save-badge" style="margin-top: 6px;"><i class="fa-brands fa-pix"></i> R$ ${pixPrice} à vista no PIX (${pixPct}% OFF)</span>` : ''}
+          ${storeSettings.cardEnabled !== false
+            ? `<span class="installments-info">ou em até <strong>${bestInst.count}x de R$ ${installmentVal}</strong> ${bestInst.interestFree ? 'sem juros' : 'com juros'}</span>`
+            : ''}
+          ${storeSettings.pixEnabled !== false
+            ? `<span class="pix-save-badge" style="margin-top: 6px;"><i class="fa-brands fa-pix"></i> ${pixPct > 0 ? `R$ ${pixPrice} à vista no PIX (${pixPct}% OFF)` : `R$ ${pixPrice} à vista no PIX`}</span>`
+            : ''}
         </div>
 
         <p class="product-modal-desc">${escapeHtml(product.description || 'Manto oficial importado padrão 1:1 com tecido respirável de alta qualidade.')}</p>

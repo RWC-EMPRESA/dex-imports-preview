@@ -4,6 +4,7 @@ import { renderProductsSection, renderStockSection } from './modules/products.js
 import { renderOrdersSection, renderCustomersSection } from './modules/orders.js';
 import { renderCouponsAndPromos, renderVitrineSection, renderCategoriesAndTeams } from './modules/marketing.js';
 import { renderShippingAndPayments, renderReviewsAndPages, renderMarketingTools, renderUsersAndStore } from './modules/settings.js';
+import { renderPaymentsSection } from './modules/payments.js';
 
 const SECTION_TITLES = {
   dashboard: 'Dashboard & Relatórios',
@@ -16,7 +17,8 @@ const SECTION_TITLES = {
   categorias: 'Categorias & Times',
   avaliacoes: 'Avaliações & Páginas',
   marketing: 'Marketing & WhatsApp',
-  frete: 'Frete & Pagamentos',
+  pagamentos: 'Pagamentos — Mercado Pago',
+  frete: 'Frete & Entrega',
   usuarios: 'Usuários, Segurança & Loja'
 };
 
@@ -137,12 +139,31 @@ export const AdminUI = {
   },
 
   async refreshBadges() {
-    const [{ data: prods }, orders] = await Promise.all([API.adminGetProducts(), API.adminGetOrders()]);
+    const [{ data: prods }, orders, gw] = await Promise.all([
+      API.adminGetProducts(),
+      API.adminGetOrders(),
+      API.getPaymentGatewayConfig()
+    ]);
     const lowStock = API.getLowStockItems();
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     set('badgeProducts', prods.length);
-    set('badgeOrders', orders.filter(o => o.status === 'novo' || o.status === 'pago').length);
+    set('badgeOrders', orders.filter(o => o.status === 'aguardando_pagamento' || o.status === 'novo' || o.status === 'pago').length);
     set('badgeLowStock', lowStock.length);
+
+    const payDot = document.getElementById('badgePaymentStatus');
+    if (payDot) {
+      payDot.classList.remove('status-off', 'status-test', 'status-prod');
+      if (gw.status === 'connected_production') {
+        payDot.classList.add('status-prod');
+        payDot.title = 'Mercado Pago: Conectado (produção)';
+      } else if (gw.status === 'connected_test') {
+        payDot.classList.add('status-test');
+        payDot.title = 'Mercado Pago: Conectado (teste)';
+      } else {
+        payDot.classList.add('status-off');
+        payDot.title = 'Mercado Pago: Não conectado';
+      }
+    }
   },
 
   esc(str) {
@@ -176,6 +197,7 @@ async function renderCurrentSection() {
     case 'categorias': return renderCategoriesAndTeams(container, AdminUI);
     case 'avaliacoes': return renderReviewsAndPages(container, AdminUI);
     case 'marketing': return renderMarketingTools(container, AdminUI);
+    case 'pagamentos': return renderPaymentsSection(container, AdminUI);
     case 'frete': return renderShippingAndPayments(container, AdminUI);
     case 'usuarios': return renderUsersAndStore(container, AdminUI);
   }

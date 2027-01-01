@@ -29,11 +29,30 @@ export async function renderOrdersSection(container, ui) {
   });
 
   const statusSteps = [
-    { key: 'novo', label: 'Novo' },
+    { key: 'aguardando_pagamento', label: 'Aguardando Pag.' },
     { key: 'pago', label: 'Pago' },
     { key: 'enviado', label: 'Enviado' },
     { key: 'entregue', label: 'Entregue' }
   ];
+
+  const statusLabel = (st) => ({
+    aguardando_pagamento: 'Aguardando Pagamento',
+    novo: 'Novo',
+    pago: 'Pago',
+    enviado: 'Enviado',
+    entregue: 'Entregue',
+    cancelado: 'Cancelado'
+  }[st] || st);
+
+  const paymentLabel = (o) => {
+    if (o.paymentMethod === 'credit_card') {
+      const n = o.installments || 1;
+      const val = o.installmentAmount ? ` de ${formatBRL(o.installmentAmount)}` : '';
+      return `Cartão (${n}x${val})`;
+    }
+    if (o.paymentMethod === 'boleto') return 'Boleto';
+    return 'PIX';
+  };
 
   const totalOrderPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PAGE_SIZE));
   if (ordersPage > totalOrderPages) ordersPage = totalOrderPages;
@@ -43,8 +62,9 @@ export async function renderOrdersSection(container, ui) {
     <div class="section-toolbar">
       <div class="toolbar-filters">
         <input type="text" id="ordSearch" class="field-input" placeholder="Buscar cliente ou código..." value="${ui.esc(orderSearch)}">
-        <select id="ordStatus" class="field-input" style="max-width:160px;">
+        <select id="ordStatus" class="field-input" style="max-width:190px;">
           <option value="todos">Todos status</option>
+          <option value="aguardando_pagamento" ${orderStatus === 'aguardando_pagamento' ? 'selected' : ''}>Aguardando pagamento</option>
           <option value="novo" ${orderStatus === 'novo' ? 'selected' : ''}>Novo</option>
           <option value="pago" ${orderStatus === 'pago' ? 'selected' : ''}>Pago</option>
           <option value="enviado" ${orderStatus === 'enviado' ? 'selected' : ''}>Enviado</option>
@@ -55,6 +75,7 @@ export async function renderOrdersSection(container, ui) {
           <option value="todos">Pagamento</option>
           <option value="pix" ${orderPayment === 'pix' ? 'selected' : ''}>PIX</option>
           <option value="credit_card" ${orderPayment === 'credit_card' ? 'selected' : ''}>Cartão</option>
+          <option value="boleto" ${orderPayment === 'boleto' ? 'selected' : ''}>Boleto</option>
         </select>
         <input type="date" id="ordDate" class="field-input" style="max-width:165px;" value="${ui.esc(orderDate)}">
       </div>
@@ -70,8 +91,9 @@ export async function renderOrdersSection(container, ui) {
         ? pageOrders
             .map(o => {
               const total = Number(o.pricing?.total ?? o.total ?? 0);
-              const pm = o.paymentMethod === 'credit_card' ? 'Cartão' : 'PIX';
+              const pm = paymentLabel(o);
               const dateStr = new Date(o.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+              const isAwaiting = o.status === 'aguardando_pagamento' || o.status === 'novo';
               const waShipUrl = API.buildWhatsAppLink(o.customer?.phone, 'shipped', {
                 nome: o.customer?.name,
                 pedido: o.orderId,
@@ -86,8 +108,10 @@ export async function renderOrdersSection(container, ui) {
                       <span style="font-size:11px; color:var(--muted); margin-left:6px;">${dateStr}</span>
                       ${o.couponCode ? `<span class="pill-badge pill-cat" style="margin-left:6px;"><i class="fa-solid fa-ticket"></i> ${ui.esc(o.couponCode)}</span>` : ''}
                       ${o.shippingMethod === 'retirada' ? '<span class="pill-badge pill-info" style="margin-left:6px;">Retirada na loja</span>' : ''}
+                      ${o.webhookLog?.event?.includes('approved') ? '<span class="pill-badge pill-active" style="margin-left:6px;"><i class="fa-solid fa-satellite-dish"></i> Webhook OK</span>' : ''}
+                      ${o.stockRestored ? '<span class="pill-badge pill-hidden" style="margin-left:6px;">Estoque devolvido</span>' : ''}
                     </div>
-                    <span class="pill-badge status-badge-${o.status}">${ui.esc(o.status).toUpperCase()}</span>
+                    <span class="pill-badge status-badge-${o.status}">${ui.esc(statusLabel(o.status)).toUpperCase()}</span>
                   </div>
 
                   <div class="grid-3" style="margin-bottom:12px;">
@@ -121,6 +145,7 @@ export async function renderOrdersSection(container, ui) {
                     </div>
 
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${isAwaiting ? `<button type="button" class="btn-webhook-sim" data-sim-approve="${ui.esc(o.orderId)}" title="Simula notificação de aprovação do webhook Mercado Pago"><i class="fa-solid fa-check-double"></i> Simular aprovação</button>` : ''}
                       <button type="button" class="btn-outline-admin" data-detail-ord="${ui.esc(o.orderId)}">
                         <i class="fa-solid fa-eye"></i> Detalhes / Rastreio
                       </button>
@@ -162,6 +187,16 @@ export async function renderOrdersSection(container, ui) {
   container.querySelector('#btnExportOrdersCsv')?.addEventListener('click', () => {
     ui.downloadFile(`dex-imports-pedidos-${new Date().toISOString().slice(0, 10)}.csv`, API.exportOrdersCSV(filtered));
     ui.toast('Lista de pedidos exportada em CSV!');
+  });
+
+  container.querySelectorAll('[data-sim-approve]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-sim-approve');
+      await API.simulatePaymentWebhook(id, 'approve');
+      ui.toast(`✓ Webhook simulado: pedido ${id} marcado como PAGO!`);
+      renderOrdersSection(container, ui);
+      ui.refreshBadges();
+    });
   });
 
   container.querySelectorAll('[data-st-ord]').forEach(btn => {
@@ -242,6 +277,19 @@ function openOrderDetailModal(o, parentContainer, ui) {
         </div>
       </div>
 
+      ${(o.status === 'aguardando_pagamento' || o.status === 'novo') ? `
+        <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; color:#92400e;">
+            <strong>Aguardando pagamento (Mercado Pago — prévia)</strong><br>
+            Teste o fluxo de webhook aprovando ou expirando este pedido:
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-webhook-sim" id="btnModalSimApprove"><i class="fa-solid fa-check-double"></i> Simular aprovação → Pago</button>
+            ${o.paymentMethod === 'pix' ? `<button type="button" class="btn-danger-admin" id="btnModalSimExpire"><i class="fa-regular fa-clock"></i> Simular expiração Pix</button>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
       <div class="field-group" style="margin-bottom:0;">
         <label>Código de Rastreio (Correios / Transportadora)</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -281,6 +329,22 @@ function openOrderDetailModal(o, parentContainer, ui) {
     });
 
     body.querySelector('#btnModalPrintOrd')?.addEventListener('click', () => printOrderReceipt(o, ui));
+
+    body.querySelector('#btnModalSimApprove')?.addEventListener('click', async () => {
+      await API.simulatePaymentWebhook(o.orderId, 'approve');
+      ui.closeModal();
+      ui.toast(`✓ Webhook simulado: pedido ${o.orderId} marcado como PAGO!`);
+      renderOrdersSection(parentContainer, ui);
+      ui.refreshBadges();
+    });
+
+    body.querySelector('#btnModalSimExpire')?.addEventListener('click', async () => {
+      await API.simulatePaymentWebhook(o.orderId, 'expire');
+      ui.closeModal();
+      ui.toast(`Pix expirado: pedido ${o.orderId} cancelado e estoque devolvido.`);
+      renderOrdersSection(parentContainer, ui);
+      ui.refreshBadges();
+    });
   });
 }
 

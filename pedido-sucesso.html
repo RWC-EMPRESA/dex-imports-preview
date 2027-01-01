@@ -62,8 +62,14 @@
         </div>
         <div class="success-detail-row">
           <span>Status:</span>
-          <strong style="color: #059669;"><i class="fa-solid fa-circle-check"></i> Pedido Recebido (Prévia)</strong>
+          <strong id="displayOrderStatus" style="color: #d97706;"><i class="fa-regular fa-clock"></i> Aguardando Pagamento</strong>
         </div>
+      </div>
+
+      <div id="simWebhookBox" style="display:none; margin-bottom: 18px;">
+        <button type="button" id="btnSuccessSimWebhook" class="btn-pix-confirm" style="margin-top:0;">
+          <i class="fa-solid fa-check-double"></i> Simular Aprovação via Webhook (Prévia → Pago)
+        </button>
       </div>
 
       <div id="displayOrderItems" class="success-items-list"></div>
@@ -103,6 +109,87 @@
     import { API } from './js/api.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Renderiza imediatamente os dados do pedido salvo (sem esperar requisição de rede)
+      try {
+        let raw = localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_ORDER);
+        let order = raw ? JSON.parse(raw) : null;
+        if (!order) {
+          const allOrders = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.ORDERS) || '[]');
+          if (allOrders.length > 0) {
+            order = {
+              orderId: allOrders[0].orderId,
+              status: allOrders[0].status,
+              paymentMethod: allOrders[0].paymentMethod,
+              installments: allOrders[0].installments,
+              installmentAmount: allOrders[0].installmentAmount,
+              total: allOrders[0].pricing?.total ?? allOrders[0].total ?? 0,
+              orderData: allOrders[0]
+            };
+          }
+        }
+
+        if (order) {
+          if (order.orderId) {
+            document.getElementById('displayOrderId').textContent = order.orderId;
+          }
+          const customerName = order.orderData?.customer?.name;
+          if (customerName) {
+            document.getElementById('displayCustomerName').textContent = customerName;
+          }
+          const pm = order.paymentMethod === 'credit_card'
+            ? `Cartão de Crédito (${order.installments || 1}x de R$ ${Number(order.installmentAmount || order.total || 0).toFixed(2).replace('.', ',')})`
+            : order.paymentMethod === 'boleto'
+              ? 'Boleto Bancário (Mercado Pago)'
+              : 'PIX (Mercado Pago)';
+          document.getElementById('displayPaymentMethod').textContent = pm;
+
+          const statusEl = document.getElementById('displayOrderStatus');
+          const simBox = document.getElementById('simWebhookBox');
+          const renderStatusUI = (st) => {
+            if (!statusEl) return;
+            if (st === 'pago') {
+              statusEl.style.color = '#059669';
+              statusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Pago (Confirmado via Webhook)';
+              if (simBox) simBox.style.display = 'none';
+            } else if (st === 'cancelado') {
+              statusEl.style.color = '#dc2626';
+              statusEl.innerHTML = '<i class="fa-solid fa-ban"></i> Cancelado (Expirado)';
+              if (simBox) simBox.style.display = 'none';
+            } else {
+              statusEl.style.color = '#d97706';
+              statusEl.innerHTML = '<i class="fa-regular fa-clock"></i> Aguardando Pagamento';
+              if (simBox) simBox.style.display = 'block';
+            }
+          };
+
+          const currentStatus = order.status || order.orderData?.status || 'aguardando_pagamento';
+          renderStatusUI(currentStatus);
+
+          document.getElementById('btnSuccessSimWebhook')?.addEventListener('click', async () => {
+            if (!order.orderId) return;
+            await API.simulatePaymentWebhook(order.orderId, 'approve');
+            renderStatusUI('pago');
+          });
+
+          const total = Number(order.total ?? order.orderData?.pricing?.total ?? 0);
+          document.getElementById('displayOrderTotal').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+
+          const items = order.orderData?.items || order.orderData?.pricing?.verifiedItems || [];
+          const listEl = document.getElementById('displayOrderItems');
+          if (listEl && items.length > 0) {
+            listEl.innerHTML = items.map(it => `
+              <div class="success-item-row">
+                <span><strong>${it.quantity}x</strong> ${it.name} <em>(Tam. ${it.size})</em></span>
+                <strong>R$ ${(Number(it.price) * Number(it.quantity)).toFixed(2).replace('.', ',')}</strong>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (e) {
+        console.warn('Erro ao carregar resumo do último pedido:', e);
+      }
+
+      // 2. Atualiza nome/marca da loja
       const settings = await API.getSettings();
       const name = settings.storeName || CONFIG.STORE_NAME;
       const words = name.trim().split(/\s+/);
@@ -110,38 +197,6 @@
       document.querySelectorAll('[data-brand-first]').forEach(el => (el.textContent = words[0] || 'DEX'));
       document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = words.slice(1).join(' ') || 'IMPORTS'));
       document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
-
-      try {
-        const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_ORDER);
-        if (!raw) return;
-        const order = JSON.parse(raw);
-
-        if (order.orderId) {
-          document.getElementById('displayOrderId').textContent = order.orderId;
-        }
-        const customerName = order.orderData?.customer?.name;
-        if (customerName) {
-          document.getElementById('displayCustomerName').textContent = customerName;
-        }
-        const pm = order.paymentMethod === 'credit_card' ? 'Cartão de Crédito (Simulação)' : 'PIX (Simulação)';
-        document.getElementById('displayPaymentMethod').textContent = pm;
-
-        const total = Number(order.total ?? order.orderData?.pricing?.total ?? 0);
-        document.getElementById('displayOrderTotal').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
-
-        const items = order.orderData?.items || order.orderData?.pricing?.verifiedItems || [];
-        const listEl = document.getElementById('displayOrderItems');
-        if (listEl && items.length > 0) {
-          listEl.innerHTML = items.map(it => `
-            <div class="success-item-row">
-              <span><strong>${it.quantity}x</strong> ${it.name} <em>(Tam. ${it.size})</em></span>
-              <strong>R$ ${(Number(it.price) * Number(it.quantity)).toFixed(2).replace('.', ',')}</strong>
-            </div>
-          `).join('');
-        }
-      } catch (e) {
-        console.warn('Erro ao carregar resumo do último pedido:', e);
-      }
     });
   </script>
 </body>

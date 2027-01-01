@@ -35,7 +35,8 @@ export const CONFIG = {
     PAGES: 'dex_imports_pages_v1',
     ABANDONED: 'dex_imports_abandoned_v1',
     ADMIN_USERS: 'dex_imports_admin_users_v1',
-    ACTIVITY_LOGS: 'dex_imports_activity_logs_v1'
+    ACTIVITY_LOGS: 'dex_imports_activity_logs_v1',
+    PAYMENT_GATEWAY: 'dex_imports_payment_gateway_v1'
   },
   CATEGORIES: [
     { id: 'brasileirao', label: 'Brasileirão Série A', type: 'league', image: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80' },
@@ -76,10 +77,15 @@ export const CONFIG = {
     pickupHours: 'Segunda a Sábado, das 09h às 19h',
     pixEnabled: true,
     cardEnabled: true,
+    boletoEnabled: false,
     pixDiscountPercent: 5,
     maxInstallments: 12,
+    minInstallmentValue: 30,
     interestFreeInstallments: 6,
-    pixKey: 'pix@deximports.com.br',
+    installmentInterestMode: 'merchant_until_x', // 'merchant_until_x' | 'merchant_all' | 'customer_all'
+    installmentMonthlyInterestRate: 2.99,
+    pixExpirationMinutes: 30,
+    pixAutoCancelRestock: true,
     metaPixelId: '',
     gaMeasurementId: '',
     whatsappTemplates: {

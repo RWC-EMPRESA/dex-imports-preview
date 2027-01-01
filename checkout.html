@@ -31,10 +31,10 @@
     </div>
   </header>
 
-  <div class="preview-sim-banner">
+  <div class="preview-sim-banner" id="previewSimBanner">
     <div class="container preview-sim-banner-inner">
       <i class="fa-solid fa-circle-info"></i>
-      <span><strong>Pagamento simulado — prévia:</strong> nenhuma cobrança real será feita durante o teste da loja.</span>
+      <span id="previewSimBannerText"><strong>Pagamento simulado — prévia:</strong> nenhuma cobrança real será feita durante o teste da loja.</span>
     </div>
   </div>
 
@@ -161,10 +161,10 @@
           <div class="checkout-card-header">
             <span class="step-num">3</span>
             <h3>Forma de Pagamento</h3>
-            <span class="sim-pill-inline">Pagamento simulado — prévia</span>
+            <span class="sim-pill-inline" id="checkoutSimPill">Pagamento simulado — prévia</span>
           </div>
 
-          <div class="payment-methods-grid">
+          <div class="payment-methods-grid" id="paymentMethodsGrid">
             <div class="payment-option-card selected" data-method="pix">
               <div class="payment-option-header">
                 <input type="radio" name="payment" value="pix" checked>
@@ -172,7 +172,7 @@
                 <span>PIX Instantâneo</span>
               </div>
               <span class="discount-tag" id="pixDiscountTagLabel">5% de Desconto Imediato</span>
-              <p class="payment-desc">Aprovação rápida. QR Code exibido ao finalizar.</p>
+              <p class="payment-desc" id="pixMethodDesc">QR Code e copia-e-cola gerados via Mercado Pago.</p>
             </div>
 
             <div class="payment-option-card" data-method="credit_card">
@@ -183,46 +183,66 @@
               </div>
               <p class="payment-desc" id="cardMethodDesc">Parcele em até 6x sem juros ou até 12x.</p>
             </div>
+
+            <div class="payment-option-card" data-method="boleto" style="display: none;">
+              <div class="payment-option-header">
+                <input type="radio" name="payment" value="boleto">
+                <i class="fa-solid fa-barcode" style="color: #b45309;"></i>
+                <span>Boleto Bancário</span>
+              </div>
+              <p class="payment-desc">Vencimento em 3 dias úteis via Mercado Pago.</p>
+            </div>
           </div>
 
           <div id="pixPaymentDetails" class="payment-info-box">
             <div class="payment-info-title">
               <i class="fa-solid fa-circle-check"></i>
-              <strong>PIX DEX IMPORTS (Simulação da prévia)</strong>
+              <strong>PIX via Mercado Pago <span id="pixDetailsSimTag">(Prévia simulada)</span></strong>
             </div>
-            <p class="payment-info-text">
-              Ao clicar em "Concluir Pedido", será exibido um QR Code PIX de demonstração em nome de <strong data-store-name>DEX IMPORTS</strong> para você testar sem nenhuma cobrança real.
+            <p class="payment-info-text" id="pixDetailsExplanation">
+              Ao clicar em "Concluir Pedido", geramos o QR Code e o código copia-e-cola vinculados à conta Mercado Pago de <strong data-store-name>DEX IMPORTS</strong>. O código expira em <strong id="pixExpMinutesInline">30 minutos</strong>.
             </p>
           </div>
 
           <div id="cardPaymentDetails" class="payment-info-box" style="display: none;">
-            <p class="payment-info-text" style="margin-bottom: 12px;">
+            <p class="payment-info-text" id="cardModeNotice" style="margin-bottom: 12px;">
               <strong>Modo prévia:</strong> os dados abaixo são apenas ilustrativos e não realizam cobrança real.
             </p>
             <div class="form-group">
-              <label>Número do Cartão</label>
-              <input type="text" inputmode="numeric" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19">
+              <label for="cardNumberInput">Número do Cartão</label>
+              <input type="text" id="cardNumberInput" inputmode="numeric" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19">
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Nome Impresso no Cartão</label>
-                <input type="text" class="form-control" placeholder="NOME COMO NO CARTAO">
+                <label for="cardHolderInput">Nome Impresso no Cartão</label>
+                <input type="text" id="cardHolderInput" class="form-control" placeholder="NOME COMO NO CARTAO">
               </div>
               <div class="form-group">
-                <label>Validade</label>
-                <input type="text" inputmode="numeric" class="form-control" placeholder="MM/AA" maxlength="5">
+                <label for="cardExpiryInput">Validade</label>
+                <input type="text" id="cardExpiryInput" inputmode="numeric" class="form-control" placeholder="MM/AA" maxlength="5">
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>CVV</label>
-                <input type="text" inputmode="numeric" class="form-control" placeholder="123" maxlength="4">
+                <label for="cardCvvInput">CVV</label>
+                <input type="text" id="cardCvvInput" inputmode="numeric" class="form-control" placeholder="123" maxlength="4">
               </div>
               <div class="form-group">
-                <label>Parcelas</label>
+                <label for="cardInstallmentsSelect">Parcelas</label>
                 <select class="form-control" id="cardInstallmentsSelect"></select>
               </div>
             </div>
+            <p id="cardInstallmentHint" class="card-installment-hint"></p>
+          </div>
+
+          <div id="boletoPaymentDetails" class="payment-info-box" style="display: none;">
+            <div class="payment-info-title" style="color: #b45309;">
+              <i class="fa-solid fa-barcode"></i>
+              <strong>Boleto Bancário via Mercado Pago</strong>
+            </div>
+            <p class="payment-info-text">
+              Ao concluir o pedido, geramos a linha digitável com vencimento em <strong>3 dias úteis</strong>. A confirmação ocorre automaticamente via webhook após compensação bancária.
+            </p>
           </div>
 
           <button type="submit" class="btn-checkout-submit" id="btnSubmitOrder">
@@ -277,12 +297,18 @@
             <span id="summaryDiscount">- R$ 0,00</span>
           </div>
 
+          <div class="summary-line" id="summaryInterestRow" style="display: none; color: #b45309; font-weight: 700;">
+            <span>Juros do parcelamento</span>
+            <span id="summaryInterestValue">+ R$ 0,00</span>
+          </div>
+
           <div class="summary-divider"></div>
 
           <div class="summary-line total">
             <span>Total a Pagar</span>
             <span id="summaryTotal">R$ 0,00</span>
           </div>
+          <div id="summaryPaymentSubline" class="summary-payment-subline"></div>
 
           <div class="security-badges-container">
             <div class="security-badge-item">
@@ -304,7 +330,7 @@
     </div>
   </main>
 
-  <!-- Modal PIX Gerado (Simulação da Prévia) -->
+  <!-- Modal PIX Gerado (Mercado Pago — Prévia Simulada) -->
   <div class="modal-overlay" id="pixSuccessModal">
     <div class="modal-box pix-modal-box">
       <button type="button" class="btn-close-modal" id="closePixModalBtn" aria-label="Fechar">
@@ -312,7 +338,7 @@
       </button>
 
       <div class="pix-modal-content">
-        <div class="pix-sim-alert">
+        <div class="pix-sim-alert" id="pixSimAlertBox">
           <i class="fa-solid fa-flask"></i>
           <span id="pixSimBadge">Pagamento simulado — prévia</span>
         </div>
@@ -321,21 +347,28 @@
           <i class="fa-brands fa-pix"></i>
         </div>
 
-        <h3 style="font-size: 21px; font-weight: 800;">PIX Gerado para Teste</h3>
-        <p style="font-size: 13px; color: var(--text-muted); max-width: 420px;">
-          Recebedor: <strong id="pixModalReceiver">DEX IMPORTS</strong>.<br>
+        <h3 style="font-size: 20px; font-weight: 800;">PIX Gerado — Aguardando Pagamento</h3>
+        <p style="font-size: 13px; color: var(--text-muted); max-width: 430px;">
+          Recebedor: <strong id="pixModalReceiver">DEX IMPORTS</strong> (via Mercado Pago) • Pedido <strong id="pixModalOrderId" style="font-family:monospace;"></strong>.<br>
           Este código é apenas para demonstração da prévia — <strong>não realize pagamento real</strong>.
         </p>
 
+        <div class="pix-countdown-bar" id="pixCountdownBox">
+          <i class="fa-regular fa-clock"></i>
+          <span>Expira em <strong id="pixCountdownTimer">30:00</strong></span>
+          <small id="pixExpiryRuleNote"></small>
+        </div>
+
         <div class="pix-qr-wrapper">
-          <img id="pixQrCodeImg" src="" alt="QR Code PIX Simulado DEX IMPORTS" class="pix-qr-img">
+          <img id="pixQrCodeImg" src="" alt="QR Code PIX Mercado Pago DEX IMPORTS" class="pix-qr-img">
         </div>
 
         <div class="pix-amount-display">
-          Valor Simulado: <span id="pixModalAmount">R$ 0,00</span>
+          Valor Final no PIX: <span id="pixModalAmount">R$ 0,00</span>
+          <div id="pixModalSavings" class="pix-savings-sub"></div>
         </div>
 
-        <p style="font-size: 12px; font-weight: 700; color: var(--text-main);">Código Copia e Cola (simulação):</p>
+        <p style="font-size: 12px; font-weight: 700; color: var(--text-main);">Código Copia e Cola:</p>
 
         <div class="copy-pix-group">
           <input type="text" id="pixCopyCodeInput" readonly aria-label="Código PIX copia e cola">
@@ -345,8 +378,57 @@
         </div>
 
         <button type="button" class="btn-pix-confirm" id="btnPixFinished">
-          <i class="fa-solid fa-check"></i> Simular Pagamento Confirmado
+          <i class="fa-solid fa-check-double"></i> Simular Aprovação (Webhook → Pago)
         </button>
+
+        <div class="pix-modal-secondary-actions">
+          <button type="button" class="btn-pix-secondary" id="btnPixKeepPending">
+            Pagar depois (manter aguardando)
+          </button>
+          <button type="button" class="btn-pix-expire-test" id="btnPixSimulateExpire">
+            Simular expiração Pix
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Boleto Gerado (Prévia Simulada) -->
+  <div class="modal-overlay" id="boletoSuccessModal">
+    <div class="modal-box pix-modal-box">
+      <button type="button" class="btn-close-modal" id="closeBoletoModalBtn" aria-label="Fechar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="pix-modal-content">
+        <div class="pix-sim-alert">
+          <i class="fa-solid fa-flask"></i>
+          <span id="boletoSimBadge">Pagamento simulado — prévia</span>
+        </div>
+        <div class="pix-icon-circle" style="background:#fef3c7; color:#b45309;">
+          <i class="fa-solid fa-barcode"></i>
+        </div>
+        <h3 style="font-size: 20px; font-weight: 800;">Boleto Gerado — Aguardando Pagamento</h3>
+        <p style="font-size: 13px; color: var(--text-muted); max-width: 430px;">
+          Vencimento: <strong id="boletoDueDate">-</strong> • Pedido <strong id="boletoModalOrderId" style="font-family:monospace;"></strong>.
+        </p>
+        <div class="pix-amount-display">
+          Valor do Boleto: <span id="boletoModalAmount">R$ 0,00</span>
+        </div>
+        <p style="font-size: 12px; font-weight: 700; color: var(--text-main);">Linha Digitável (simulação):</p>
+        <div class="copy-pix-group">
+          <input type="text" id="boletoLineInput" readonly aria-label="Linha digitável do boleto">
+          <button type="button" class="btn-copy-pix" id="btnCopyBoleto">
+            <i class="fa-solid fa-copy"></i> Copiar
+          </button>
+        </div>
+        <button type="button" class="btn-pix-confirm" id="btnBoletoApprove">
+          <i class="fa-solid fa-check-double"></i> Simular Compensação (Webhook → Pago)
+        </button>
+        <div class="pix-modal-secondary-actions">
+          <button type="button" class="btn-pix-secondary" id="btnBoletoKeepPending">
+            Ver resumo do pedido (aguardando pagamento)
+          </button>
+        </div>
       </div>
     </div>
   </div>

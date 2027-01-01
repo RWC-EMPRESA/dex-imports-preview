@@ -3,10 +3,12 @@ import { cart } from './cart.js';
 import { CONFIG } from './config.js';
 
 let selectedPaymentMethod = 'pix';
+let selectedInstallments = 1;
 let selectedShippingMethod = 'entrega';
 let appliedCouponCode = '';
 let calculatedOrder = null;
 let storeSettings = { ...CONFIG.DEFAULT_SETTINGS };
+let pixCountdownInterval = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   storeSettings = await API.getSettings();
@@ -30,6 +32,26 @@ function applyCheckoutConfig(s) {
   document.querySelectorAll('[data-brand-rest]').forEach(el => (el.textContent = words.slice(1).join(' ') || 'IMPORTS'));
   document.querySelectorAll('[data-store-name]').forEach(el => (el.textContent = name));
 
+  // Selo de simulação (mantido enquanto não houver credencial de produção conectada em servidor real)
+  const pubPay = API.getPublicPaymentStatus();
+  const simBanner = document.getElementById('previewSimBanner');
+  const simPill = document.getElementById('checkoutSimPill');
+  const pixSimTag = document.getElementById('pixDetailsSimTag');
+  if (pubPay.isProductionLive) {
+    if (simBanner) simBanner.style.display = 'none';
+    if (simPill) {
+      simPill.textContent = 'Mercado Pago — Produção';
+      simPill.classList.add('is-live');
+    }
+    if (pixSimTag) pixSimTag.textContent = '(Aprovação imediata)';
+  } else {
+    if (simBanner) simBanner.style.display = '';
+    if (simPill) {
+      simPill.textContent = pubPay.badgeText || 'Pagamento simulado — prévia';
+      simPill.classList.remove('is-live');
+    }
+  }
+
   // Frete & Retirada no local
   const carrierEl = document.getElementById('shippingCarrierInfo');
   if (carrierEl) {
@@ -44,43 +66,72 @@ function applyCheckoutConfig(s) {
     pickupDetails.innerHTML = `<strong>Endereço:</strong> ${escapeHtml(s.pickupAddress || '')}<br><strong>Horário:</strong> ${escapeHtml(s.pickupHours || '')}`;
   }
 
-  // Pagamentos configuráveis (PIX / Cartão / Parcelas / % PIX)
+  // Pagamentos configuráveis (PIX / Cartão / Boleto)
   const pixCard = document.querySelector('.payment-option-card[data-method="pix"]');
   const cardCard = document.querySelector('.payment-option-card[data-method="credit_card"]');
+  const boletoCard = document.querySelector('.payment-option-card[data-method="boleto"]');
+  const methodsGrid = document.getElementById('paymentMethodsGrid');
+
+  const pixOn = s.pixEnabled !== false;
+  const cardOn = s.cardEnabled !== false;
+  const boletoOn = s.boletoEnabled === true;
+
+  if (pixCard) pixCard.style.display = pixOn ? 'block' : 'none';
+  if (cardCard) cardCard.style.display = cardOn ? 'block' : 'none';
+  if (boletoCard) boletoCard.style.display = boletoOn ? 'block' : 'none';
+
+  const enabledCount = [pixOn, cardOn, boletoOn].filter(Boolean).length;
+  if (methodsGrid) {
+    methodsGrid.classList.toggle('is-three-cols', enabledCount === 3);
+    methodsGrid.classList.toggle('is-single-col', enabledCount === 1);
+  }
+
   const pixPct = Number(s.pixDiscountPercent ?? 5);
+  const pixExp = Math.max(5, parseInt(s.pixExpirationMinutes ?? 30, 10) || 30);
   const pixTag = document.getElementById('pixDiscountTagLabel');
   if (pixTag) pixTag.textContent = pixPct > 0 ? `${pixPct}% de Desconto Imediato` : 'Aprovação instantânea';
   const pixSummaryLabel = document.getElementById('summaryPixLabel');
   if (pixSummaryLabel) pixSummaryLabel.textContent = `Desconto PIX (${pixPct}%)`;
+  const pixDesc = document.getElementById('pixMethodDesc');
+  if (pixDesc) pixDesc.textContent = `QR Code e copia-e-cola via Mercado Pago. Expira em ${pixExp} min.`;
+  const pixExpInline = document.getElementById('pixExpMinutesInline');
+  if (pixExpInline) pixExpInline.textContent = `${pixExp} minutos`;
 
-  if (pixCard && s.pixEnabled === false) pixCard.style.display = 'none';
-  if (cardCard && s.cardEnabled === false) cardCard.style.display = 'none';
-
-  if (s.pixEnabled === false && s.cardEnabled !== false) {
-    selectedPaymentMethod = 'credit_card';
-    pixCard?.classList.remove('selected');
-    cardCard?.classList.add('selected');
-    const cardRadio = cardCard?.querySelector('input[type="radio"]');
-    if (cardRadio) cardRadio.checked = true;
-    document.getElementById('pixPaymentDetails').style.display = 'none';
-    document.getElementById('cardPaymentDetails').style.display = 'block';
-  }
-
-  // Parcelas configuráveis
-  const installmentsSelect = document.getElementById('cardInstallmentsSelect');
-  if (installmentsSelect) {
-    const maxI = Math.max(1, Number(s.maxInstallments || 12));
-    const freeI = Math.min(maxI, Math.max(1, Number(s.interestFreeInstallments || 6)));
-    let opts = '';
-    for (let i = 1; i <= maxI; i++) {
-      opts += `<option value="${i}">${i}x ${i <= freeI ? 'sem juros' : 'com acréscimo'}</option>`;
-    }
-    installmentsSelect.innerHTML = opts;
-  }
+  const maxI = Math.min(12, Math.max(1, Number(s.maxInstallments ?? 12)));
+  const minVal = Math.max(0, Number(s.minInstallmentValue ?? 30));
+  const mode = s.installmentInterestMode || 'merchant_until_x';
+  const freeI = mode === 'merchant_all' ? maxI : mode === 'customer_all' ? 1 : Math.min(maxI, Math.max(1, Number(s.interestFreeInstallments ?? 6)));
   const cardDesc = document.getElementById('cardMethodDesc');
   if (cardDesc) {
-    cardDesc.textContent = `Parcele em até ${s.interestFreeInstallments || 6}x sem juros ou até ${s.maxInstallments || 12}x.`;
+    if (mode === 'merchant_all' || freeI >= maxI) {
+      cardDesc.textContent = `Até ${maxI}x sem juros${minVal > 0 ? ` (mín. ${formatBRL(minVal)})` : ''}.`;
+    } else if (mode === 'customer_all' || freeI <= 1) {
+      cardDesc.textContent = `Até ${maxI}x no cartão${minVal > 0 ? ` (mín. ${formatBRL(minVal)})` : ''}.`;
+    } else {
+      cardDesc.textContent = `Até ${freeI}x sem juros ou até ${maxI}x${minVal > 0 ? ` (mín. ${formatBRL(minVal)})` : ''}.`;
+    }
   }
+
+  // Seleciona automaticamente a primeira forma ativa se o padrão estiver desligado
+  const firstAvailable = pixOn ? 'pix' : cardOn ? 'credit_card' : 'boleto';
+  selectPaymentMethodUI(firstAvailable);
+}
+
+function selectPaymentMethodUI(method) {
+  selectedPaymentMethod = method;
+  document.querySelectorAll('.payment-option-card[data-method]').forEach(card => {
+    const isMatch = card.getAttribute('data-method') === method;
+    card.classList.toggle('selected', isMatch);
+    const radio = card.querySelector('input[type="radio"]');
+    if (radio) radio.checked = isMatch;
+  });
+
+  const pixDet = document.getElementById('pixPaymentDetails');
+  const cardDet = document.getElementById('cardPaymentDetails');
+  const bolDet = document.getElementById('boletoPaymentDetails');
+  if (pixDet) pixDet.style.display = method === 'pix' ? 'block' : 'none';
+  if (cardDet) cardDet.style.display = method === 'credit_card' ? 'block' : 'none';
+  if (bolDet) bolDet.style.display = method === 'boleto' ? 'block' : 'none';
 }
 
 function showEmptyCheckoutBanner() {
@@ -146,19 +197,20 @@ function initCheckoutEvents() {
     });
   });
 
-  // Pagamento PIX vs Cartão
-  const paymentCards = document.querySelectorAll('.payment-option-card');
+  // Pagamento PIX vs Cartão vs Boleto
+  const paymentCards = document.querySelectorAll('.payment-option-card[data-method]');
   paymentCards.forEach(card => {
     card.addEventListener('click', async () => {
-      paymentCards.forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      const radio = card.querySelector('input[type="radio"]');
-      if (radio) radio.checked = true;
-      selectedPaymentMethod = card.getAttribute('data-method');
-      document.getElementById('pixPaymentDetails').style.display = selectedPaymentMethod === 'pix' ? 'block' : 'none';
-      document.getElementById('cardPaymentDetails').style.display = selectedPaymentMethod === 'credit_card' ? 'block' : 'none';
+      const method = card.getAttribute('data-method');
+      selectPaymentMethodUI(method);
       await refreshOrderCalculations();
     });
+  });
+
+  // Troca de parcelas no cartão atualiza valor da parcela, juros e total em tempo real
+  document.getElementById('cardInstallmentsSelect')?.addEventListener('change', async (e) => {
+    selectedInstallments = parseInt(e.target.value, 10) || 1;
+    await refreshOrderCalculations();
   });
 
   // Cupom de desconto
@@ -204,6 +256,17 @@ function initCheckoutEvents() {
     e.target.value = v;
   });
 
+  document.getElementById('cardNumberInput')?.addEventListener('input', (e) => {
+    const v = e.target.value.replace(/\D/g, '').slice(0, 16);
+    e.target.value = v.replace(/(\d{4})(?=\d)/g, '$1 ');
+  });
+
+  document.getElementById('cardExpiryInput')?.addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 4);
+    if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`;
+    e.target.value = v;
+  });
+
   const cepInput = document.getElementById('customerCep');
   cepInput?.addEventListener('input', () => {
     let v = cepInput.value.replace(/\D/g, '').slice(0, 8);
@@ -235,7 +298,11 @@ function initCheckoutEvents() {
 
   document.getElementById('checkoutForm')?.addEventListener('submit', handleCheckoutSubmit);
   document.getElementById('closePixModalBtn')?.addEventListener('click', () => {
+    stopPixCountdown();
     document.getElementById('pixSuccessModal')?.classList.remove('open');
+  });
+  document.getElementById('closeBoletoModalBtn')?.addEventListener('click', () => {
+    document.getElementById('boletoSuccessModal')?.classList.remove('open');
   });
 }
 
@@ -243,7 +310,10 @@ async function handleApplyCoupon() {
   const input = document.getElementById('couponCodeInput');
   const code = (input?.value || '').trim().toUpperCase();
   const email = document.getElementById('customerEmail')?.value.trim() || '';
-  const baseCalc = await API.calculateCart(cart.items, selectedPaymentMethod, { shippingMethod: selectedShippingMethod });
+  const baseCalc = await API.calculateCart(cart.items, selectedPaymentMethod, {
+    shippingMethod: selectedShippingMethod,
+    installments: selectedInstallments
+  });
   const check = API.validateCoupon(code, baseCalc.subtotal, email);
 
   if (!check.valid) {
@@ -286,7 +356,10 @@ async function refreshOrderCalculations() {
   const couponVal = document.getElementById('summaryCouponValue');
   const discountRow = document.getElementById('summaryDiscountRow');
   const discountEl = document.getElementById('summaryDiscount');
+  const interestRow = document.getElementById('summaryInterestRow');
+  const interestVal = document.getElementById('summaryInterestValue');
   const totalEl = document.getElementById('summaryTotal');
+  const sublineEl = document.getElementById('summaryPaymentSubline');
 
   if (summaryItems) {
     summaryItems.innerHTML = cart.items.map(it => `
@@ -305,8 +378,12 @@ async function refreshOrderCalculations() {
   calculatedOrder = await API.calculateCart(cart.items, selectedPaymentMethod, {
     couponCode: appliedCouponCode,
     shippingMethod: selectedShippingMethod,
-    customerEmail: email
+    customerEmail: email,
+    installments: selectedInstallments
   });
+
+  // Atualiza select de parcelas com valores reais calculados (respeitando máx e parcela mínima)
+  renderInstallmentsDropdown(calculatedOrder);
 
   if (subtotalEl) subtotalEl.textContent = formatBRL(calculatedOrder.subtotal);
   if (shippingEl) {
@@ -343,7 +420,56 @@ async function refreshOrderCalculations() {
     }
   }
 
+  if (interestRow && interestVal) {
+    if (selectedPaymentMethod === 'credit_card' && calculatedOrder.interestAmount > 0) {
+      interestRow.style.display = 'flex';
+      interestVal.textContent = `+ ${formatBRL(calculatedOrder.interestAmount)}`;
+    } else {
+      interestRow.style.display = 'none';
+    }
+  }
+
   if (totalEl) totalEl.textContent = formatBRL(calculatedOrder.total);
+
+  if (sublineEl) {
+    if (selectedPaymentMethod === 'pix' && calculatedOrder.discount > 0) {
+      sublineEl.textContent = `Você economiza ${formatBRL(calculatedOrder.discount)} pagando à vista no PIX.`;
+    } else if (selectedPaymentMethod === 'credit_card') {
+      sublineEl.textContent = `Selecionado: ${calculatedOrder.installments}x de ${formatBRL(calculatedOrder.installmentAmount)} ${calculatedOrder.interestFree ? 'sem juros' : 'com juros'}.`;
+    } else if (selectedPaymentMethod === 'boleto') {
+      sublineEl.textContent = 'Pagamento à vista no boleto bancário (vencimento em 3 dias úteis).';
+    } else {
+      sublineEl.textContent = '';
+    }
+  }
+}
+
+function renderInstallmentsDropdown(calc) {
+  const select = document.getElementById('cardInstallmentsSelect');
+  const hint = document.getElementById('cardInstallmentHint');
+  if (!select || !calc?.installmentOptions) return;
+
+  const opts = calc.installmentOptions;
+  const maxAllowed = opts[opts.length - 1]?.count || 1;
+  if (selectedInstallments > maxAllowed) {
+    selectedInstallments = maxAllowed;
+  }
+
+  select.innerHTML = opts
+    .map(opt => `<option value="${opt.count}" ${opt.count === selectedInstallments ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`)
+    .join('');
+
+  if (hint) {
+    const cfgMax = Number(storeSettings.maxInstallments ?? 12);
+    const minVal = Number(storeSettings.minInstallmentValue ?? 30);
+    if (maxAllowed < cfgMax && minVal > 0) {
+      hint.textContent = `Parcelamento limitado a até ${maxAllowed}x para este pedido (parcela mínima configurada: ${formatBRL(minVal)}).`;
+    } else {
+      hint.textContent = minVal > 0
+        ? `Parcela mínima: ${formatBRL(minVal)} • Máximo: ${cfgMax}x.`
+        : `Parcelamento em até ${cfgMax}x via Mercado Pago.`;
+    }
+  }
 }
 
 function setFieldError(id, msg) {
@@ -445,6 +571,7 @@ async function handleCheckoutSubmit(e) {
   const payload = {
     customer,
     paymentMethod: selectedPaymentMethod,
+    installments: selectedPaymentMethod === 'credit_card' ? selectedInstallments : 1,
     shippingMethod: selectedShippingMethod,
     couponCode: appliedCouponCode,
     items: cart.items.map(i => ({
@@ -472,6 +599,10 @@ async function handleCheckoutSubmit(e) {
         showPixModal(result);
         submitBtn.disabled = false;
         submitBtn.innerHTML = btnOriginalText;
+      } else if (selectedPaymentMethod === 'boleto' && result.boleto) {
+        showBoletoModal(result);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = btnOriginalText;
       } else {
         window.location.href = 'pedido-sucesso.html';
       }
@@ -483,14 +614,30 @@ async function handleCheckoutSubmit(e) {
   }
 }
 
+function stopPixCountdown() {
+  if (pixCountdownInterval) {
+    clearInterval(pixCountdownInterval);
+    pixCountdownInterval = null;
+  }
+}
+
 function showPixModal(orderResult) {
+  stopPixCountdown();
   const modal = document.getElementById('pixSuccessModal');
   const qrImg = document.getElementById('pixQrCodeImg');
   const copyInput = document.getElementById('pixCopyCodeInput');
   const copyBtn = document.getElementById('btnCopyPix');
   const amountEl = document.getElementById('pixModalAmount');
+  const savingsEl = document.getElementById('pixModalSavings');
   const receiverEl = document.getElementById('pixModalReceiver');
+  const orderIdEl = document.getElementById('pixModalOrderId');
   const simBadge = document.getElementById('pixSimBadge');
+  const countdownBox = document.getElementById('pixCountdownBox');
+  const timerEl = document.getElementById('pixCountdownTimer');
+  const expiryRuleNote = document.getElementById('pixExpiryRuleNote');
+  const btnApprove = document.getElementById('btnPixFinished');
+  const btnKeepPending = document.getElementById('btnPixKeepPending');
+  const btnSimExpire = document.getElementById('btnPixSimulateExpire');
 
   if (qrImg) {
     qrImg.src = orderResult.pix.qrCodeImage;
@@ -498,8 +645,63 @@ function showPixModal(orderResult) {
   }
   if (copyInput) copyInput.value = orderResult.pix.copyAndPaste;
   if (amountEl) amountEl.textContent = formatBRL(orderResult.total);
+  if (savingsEl) {
+    const disc = Number(orderResult.orderData?.pricing?.discount || 0);
+    const pct = Number(orderResult.orderData?.pricing?.pixDiscountPercent || 0);
+    savingsEl.textContent = disc > 0 ? `Desconto de ${pct}% aplicado (-${formatBRL(disc)})` : '';
+  }
   if (receiverEl) receiverEl.textContent = orderResult.pix.receiver || 'DEX IMPORTS';
+  if (orderIdEl) orderIdEl.textContent = orderResult.orderId || '';
   if (simBadge) simBadge.textContent = orderResult.pix.simulationNotice || 'Pagamento simulado — prévia';
+  if (expiryRuleNote) {
+    expiryRuleNote.textContent = orderResult.pix.autoCancelRestock
+      ? '• Não pago = cancelamento automático + devolução de estoque'
+      : '• Não pago = expirado para revisão';
+  }
+
+  // Reabilita botões caso modal seja reutilizado
+  if (btnApprove) {
+    btnApprove.disabled = false;
+    btnApprove.style.display = '';
+  }
+  if (btnSimExpire) btnSimExpire.style.display = '';
+  countdownBox?.classList.remove('is-expired', 'is-warning');
+
+  const handlePixExpired = async () => {
+    stopPixCountdown();
+    await API.simulatePaymentWebhook(orderResult.orderId, 'expire');
+    countdownBox?.classList.add('is-expired');
+    if (timerEl) timerEl.textContent = '00:00 (EXPIRADO)';
+    if (expiryRuleNote) {
+      expiryRuleNote.textContent = orderResult.pix.autoCancelRestock
+        ? '• Pedido cancelado e estoque devolvido automaticamente'
+        : '• Pedido expirado';
+    }
+    if (btnApprove) btnApprove.style.display = 'none';
+    if (btnSimExpire) btnSimExpire.style.display = 'none';
+    showCheckoutToast('Pix expirado: pedido cancelado e estoque devolvido.');
+  };
+
+  // Contador regressivo de expiração real
+  const expiresMs = new Date(orderResult.pix.expiresAt || Date.now() + 30 * 60 * 1000).getTime();
+  const renderTick = () => {
+    const remainingSec = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
+    const hrs = Math.floor(remainingSec / 3600);
+    const mins = Math.floor((remainingSec % 3600) / 60);
+    const secs = remainingSec % 60;
+    const formatted = hrs > 0
+      ? `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+      : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    if (timerEl) timerEl.textContent = formatted;
+    if (remainingSec <= 120 && remainingSec > 0) {
+      countdownBox?.classList.add('is-warning');
+    }
+    if (remainingSec <= 0) {
+      handlePixExpired();
+    }
+  };
+  renderTick();
+  pixCountdownInterval = setInterval(renderTick, 1000);
 
   if (copyBtn) {
     copyBtn.onclick = async () => {
@@ -510,10 +712,60 @@ function showPixModal(orderResult) {
     };
   }
 
-  const btnGoSuccess = document.getElementById('btnPixFinished');
-  if (btnGoSuccess) {
-    btnGoSuccess.onclick = () => { window.location.href = 'pedido-sucesso.html'; };
+  if (btnApprove) {
+    btnApprove.onclick = async () => {
+      stopPixCountdown();
+      await API.simulatePaymentWebhook(orderResult.orderId, 'approve');
+      window.location.href = 'pedido-sucesso.html';
+    };
   }
+
+  if (btnKeepPending) {
+    btnKeepPending.onclick = () => {
+      stopPixCountdown();
+      window.location.href = 'pedido-sucesso.html';
+    };
+  }
+
+  if (btnSimExpire) {
+    btnSimExpire.onclick = () => handlePixExpired();
+  }
+
+  modal?.classList.add('open');
+}
+
+function showBoletoModal(orderResult) {
+  const modal = document.getElementById('boletoSuccessModal');
+  const lineInput = document.getElementById('boletoLineInput');
+  const copyBtn = document.getElementById('btnCopyBoleto');
+  const amountEl = document.getElementById('boletoModalAmount');
+  const dueEl = document.getElementById('boletoDueDate');
+  const ordEl = document.getElementById('boletoModalOrderId');
+  const simBadge = document.getElementById('boletoSimBadge');
+
+  if (lineInput) lineInput.value = orderResult.boleto.digitableLine;
+  if (amountEl) amountEl.textContent = formatBRL(orderResult.total);
+  if (dueEl) dueEl.textContent = orderResult.boleto.dueDate;
+  if (ordEl) ordEl.textContent = orderResult.orderId;
+  if (simBadge) simBadge.textContent = orderResult.boleto.simulationNotice || 'Pagamento simulado — prévia';
+
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(lineInput.value); }
+      catch { lineInput.select(); document.execCommand('copy'); }
+      copyBtn.innerHTML = `<i class="fa-solid fa-check"></i> Copiado!`;
+      setTimeout(() => { copyBtn.innerHTML = `<i class="fa-solid fa-copy"></i> Copiar`; }, 2200);
+    };
+  }
+
+  document.getElementById('btnBoletoApprove').onclick = async () => {
+    await API.simulatePaymentWebhook(orderResult.orderId, 'approve');
+    window.location.href = 'pedido-sucesso.html';
+  };
+
+  document.getElementById('btnBoletoKeepPending').onclick = () => {
+    window.location.href = 'pedido-sucesso.html';
+  };
 
   modal?.classList.add('open');
 }
